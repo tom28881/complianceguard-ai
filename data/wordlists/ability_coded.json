@@ -1,0 +1,261 @@
+{
+  "physical_requirements": {
+    "high_severity": [
+      {
+        "term": "must be able to lift",
+        "explanation": "Physical lifting requirements should only apply to roles where lifting is essential. Consider if this is truly necessary for the role.",
+        "suggestion": "ability to move materials with or without assistance"
+      },
+      {
+        "term": "must be able to stand",
+        "explanation": "Standing requirements may exclude wheelchair users and others with mobility impairments",
+        "suggestion": "ability to be present at workstation"
+      },
+      {
+        "term": "must be able to walk",
+        "explanation": "Walking requirements exclude many people with mobility disabilities",
+        "suggestion": "ability to move between locations"
+      },
+      {
+        "term": "physically fit",
+        "explanation": "Vague physical requirement that may exclude people with disabilities without specifying actual job needs",
+        "suggestion": "describe specific physical tasks required"
+      },
+      {
+        "term": "able-bodied",
+        "explanation": "Direct ableist term that explicitly excludes people with physical disabilities",
+        "suggestion": null
+      },
+      {
+        "term": "no physical limitations",
+        "explanation": "Explicitly excludes candidates with any physical disability",
+        "suggestion": "describe specific physical requirements of the role"
+      }
+    ],
+    "medium_severity": [
+      {
+        "term": "must be able to sit for extended periods",
+        "explanation": "May exclude people with certain disabilities who need to stand or move periodically",
+        "suggestion": "ability to work at a desk with reasonable accommodation"
+      },
+      {
+        "term": "must be able to climb",
+        "explanation": "Climbing requirement should be clearly tied to essential job functions",
+        "suggestion": "access elevated areas as needed (accommodations available)"
+      },
+      {
+        "term": "must be able to bend",
+        "explanation": "Bending requirement may exclude people with back conditions or mobility impairments",
+        "suggestion": "access items at various heights"
+      },
+      {
+        "term": "must be able to reach",
+        "explanation": "Reaching requirements may exclude people with upper limb disabilities",
+        "suggestion": "access items in workspace"
+      },
+      {
+        "term": "good physical condition",
+        "explanation": "Vague physical requirement that may unnecessarily exclude candidates",
+        "suggestion": "specify actual physical tasks required"
+      }
+    ],
+    "low_severity": [
+      {
+        "term": "ability to drive",
+        "explanation": "Driving requirements should only be listed if essential to the role (not commuting)",
+        "suggestion": "ability to travel to client sites (accommodations available)"
+      }
+    ]
+  },
+  "sensory_requirements": {
+    "high_severity": [
+      {
+        "term": "must be able to see",
+        "explanation": "Vision requirements exclude blind and visually impaired candidates unless truly essential",
+        "suggestion": "describe specific visual tasks required"
+      },
+      {
+        "term": "must be able to hear",
+        "explanation": "Hearing requirements exclude deaf and hard-of-hearing candidates unless truly essential",
+        "suggestion": "ability to communicate effectively (accommodations available)"
+      },
+      {
+        "term": "normal vision",
+        "explanation": "Uses 'normal' as baseline which is ableist; excludes visually impaired candidates",
+        "suggestion": "corrected vision adequate for role requirements"
+      },
+      {
+        "term": "normal hearing",
+        "explanation": "Uses 'normal' as baseline which is ableist; excludes hearing-impaired candidates",
+        "suggestion": "ability to respond to communications"
+      },
+      {
+        "term": "perfect vision",
+        "explanation": "Excludes people who wear glasses or have any vision impairment",
+        "suggestion": null
+      },
+      {
+        "term": "perfect hearing",
+        "explanation": "Excludes people with any hearing impairment",
+        "suggestion": null
+      }
+    ],
+    "medium_severity": [
+      {
+        "term": "good eyesight",
+        "explanation": "May unnecessarily exclude visually impaired candidates",
+        "suggestion": "vision adequate for screen work (corrected acceptable)"
+      },
+      {
+        "term": "good hearing",
+        "explanation": "May unnecessarily exclude hearing-impaired candidates",
+        "suggestion": "ability to participate in meetings (accommodations available)"
+      }
+    ]
+  },
+  "mental_health_stigma": {
+    "high_severity": [
+      {
+        "term": "mentally stable",
+        "explanation": "Stigmatizing term that discriminates against people with mental health conditions",
+        "suggestion": null
+      },
+      {
+        "term": "no mental health issues",
+        "explanation": "Explicitly discriminates against people with mental health conditions",
+        "suggestion": null
+      },
+      {
+        "term": "emotionally stable",
+        "explanation": "May stigmatize people with mental health conditions or neurodivergent individuals",
+        "suggestion": "professional demeanor"
+      },
+      {
+        "term": "no history of mental illness",
+        "explanation": "Directly discriminates against people with mental health history",
+        "suggestion": null
+      }
+    ],
+    "medium_severity": [
+      {
+        "term": "stress-free attitude",
+        "explanation": "Implies people who experience stress are unsuitable; may exclude those with anxiety",
+        "suggestion": "ability to manage workplace demands"
+      },
+      {
+        "term": "thick skin",
+        "explanation": "Can exclude people with anxiety or those who process feedback differently",
+        "suggestion": "ability to receive constructive feedback professionally"
+      }
+    ],
+    "low_severity": [
+      {
+        "term": "handle pressure",
+        "explanation": "Context-dependent; may discourage candidates with anxiety when overemphasized",
+        "suggestion": "manage competing priorities"
+      }
+    ]
+  },
+  "cognitive_neurodivergent": {
+    "high_severity": [
+      {
+        "term": "normal cognitive function",
+        "explanation": "Uses 'normal' as baseline; excludes neurodivergent candidates",
+        "suggestion": "describe specific cognitive requirements"
+      }
+    ],
+    "medium_severity": [
+      {
+        "term": "must multitask",
+        "explanation": "Multitasking requirements can disadvantage ADHD individuals and others; often not truly essential",
+        "suggestion": "manage multiple projects with clear prioritization"
+      },
+      {
+        "term": "juggle multiple",
+        "explanation": "Figurative language that may confuse neurodivergent candidates; unclear requirement",
+        "suggestion": "balance and prioritize multiple ongoing projects"
+      },
+      {
+        "term": "fast learner",
+        "explanation": "May exclude people with learning disabilities who learn effectively at different paces",
+        "suggestion": "willingness to learn new skills"
+      },
+      {
+        "term": "quick thinker",
+        "explanation": "May exclude neurodivergent individuals who process information differently",
+        "suggestion": "strong analytical skills"
+      }
+    ],
+    "low_severity": [
+      {
+        "term": "attention to detail",
+        "explanation": "Context-dependent; when overemphasized may discourage some neurodivergent applicants",
+        "suggestion": null
+      }
+    ]
+  },
+  "ableist_idioms": {
+    "high_severity": [
+      {
+        "term": "turn a blind eye",
+        "explanation": "Ableist idiom using blindness negatively",
+        "suggestion": "overlook"
+      },
+      {
+        "term": "fall on deaf ears",
+        "explanation": "Ableist idiom using deafness negatively",
+        "suggestion": "be ignored"
+      },
+      {
+        "term": "crippled by",
+        "explanation": "Ableist language using disability as negative metaphor",
+        "suggestion": "hindered by"
+      },
+      {
+        "term": "lame",
+        "explanation": "Ableist slur used as negative descriptor",
+        "suggestion": "weak"
+      }
+    ],
+    "medium_severity": [
+      {
+        "term": "stand on your own two feet",
+        "explanation": "Idiom assumes bipedal mobility as standard",
+        "suggestion": "work independently"
+      },
+      {
+        "term": "hit the ground running",
+        "explanation": "Idiom assumes physical running ability; also unclear expectation",
+        "suggestion": "start contributing quickly"
+      }
+    ]
+  },
+  "proxy_terms": [
+    {
+      "term": "normal working hours",
+      "explanation": "Assumes one 'normal' standard; may exclude those needing flexible schedules for medical appointments",
+      "suggestion": "standard business hours (flexibility available)",
+      "severity": "low"
+    },
+    {
+      "term": "clean driving record",
+      "explanation": "May disproportionately impact people with certain disabilities; ensure driving is essential",
+      "suggestion": null,
+      "severity": "low"
+    }
+  ],
+  "physical_patterns": [
+    {
+      "pattern": "(?:must|ability to|able to|required to)\\s+(?:lift|carry|move)\\s+(?:up to\\s+)?(?:\\d+)\\s*(?:lbs?|pounds?|kg|kilograms?)",
+      "explanation": "Weight-based physical requirements may exclude people with physical disabilities. Ensure this is essential to the role.",
+      "suggestion": "Consider adding 'with or without reasonable accommodation'",
+      "severity": "medium"
+    },
+    {
+      "pattern": "(?:stand|sit|walk)\\s+(?:for\\s+)?(?:up to\\s+)?(?:\\d+)\\s*(?:hours?|hrs?)",
+      "explanation": "Time-based physical endurance requirements may exclude people with various disabilities",
+      "suggestion": "Consider if this is truly essential and if accommodations are possible",
+      "severity": "medium"
+    }
+  ]
+}

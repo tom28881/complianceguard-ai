@@ -1,0 +1,108 @@
+{
+  "youth_coded": {
+    "high_severity": [
+      {
+        "term": "digital native",
+        "explanation": "Implies preference for candidates who grew up with technology, discriminating against experienced older workers",
+        "suggestion": "tech-savvy"
+      },
+      {
+        "term": "recent graduate",
+        "explanation": "Excludes experienced professionals in favor of younger entry-level candidates",
+        "suggestion": "entry-level candidate"
+      },
+      {
+        "term": "young and energetic",
+        "explanation": "Direct age discrimination - assumes older workers lack energy",
+        "suggestion": "motivated"
+      },
+      {
+        "term": "young team",
+        "explanation": "Signals preference for youth and may discourage older applicants",
+        "suggestion": "dynamic team"
+      },
+      {
+        "term": "youthful",
+        "explanation": "Direct reference to youth as a desired trait",
+        "suggestion": null
+      }
+    ],
+    "medium_severity": [
+      {
+        "term": "fresh perspective",
+        "explanation": "Often used as code for preferring younger candidates",
+        "suggestion": "innovative thinking"
+      },
+      {
+        "term": "new energy",
+        "explanation": "Implies older workers lack energy",
+        "suggestion": "enthusiasm"
+      },
+      {
+        "term": "start-up culture",
+        "explanation": "Often code for young workforce; may discourage older applicants",
+        "suggestion": "fast-paced environment"
+      },
+      {
+        "term": "fast-paced environment",
+        "explanation": "Can be used to discourage older workers when overemphasized",
+        "suggestion": null
+      },
+      {
+        "term": "high energy",
+        "explanation": "Can imply preference for younger candidates",
+        "suggestion": "motivated"
+      },
+      {
+        "term": "current college student",
+        "explanation": "Limits candidates to a specific age group",
+        "suggestion": null
+      },
+      {
+        "term": "early career",
+        "explanation": "May exclude experienced workers when used as requirement",
+        "suggestion": null
+      }
+    ],
+    "low_severity": [
+      {
+        "term": "energetic",
+        "explanation": "Mildly age-coded when used in isolation",
+        "suggestion": "motivated"
+      },
+      {
+        "term": "dynamic",
+        "explanation": "Context-dependent; mildly age-coded",
+        "suggestion": null
+      }
+    ]
+  },
+  "experience_caps": [
+    {
+      "pattern": "(?:no more than|maximum of|up to|at most|not exceeding|less than)\\s*(?:\\d+)\\s*(?:years?|yrs?)(?:\\s+(?:of\\s+)?experience)?",
+      "explanation": "Experience caps may discriminate against older, more experienced workers (ADEA violation risk)",
+      "suggestion": "Remove maximum experience requirement or state 'X+ years'",
+      "severity": "high"
+    },
+    {
+      "pattern": "(?:\\d+)\\s*(?:to|-|–)\\s*(?:\\d+)\\s*(?:years?|yrs?)\\s*(?:of\\s+)?experience",
+      "explanation": "Experience ranges with upper limits may exclude qualified older workers",
+      "suggestion": "Consider removing upper limit or using 'X+ years minimum'",
+      "severity": "medium"
+    }
+  ],
+  "age_proxies": [
+    {
+      "term": "overqualified",
+      "explanation": "Often used as pretext to reject older, experienced candidates",
+      "suggestion": null,
+      "severity": "high"
+    },
+    {
+      "term": "culture fit",
+      "explanation": "Vague term sometimes used to exclude candidates based on age",
+      "suggestion": "team collaboration skills",
+      "severity": "low"
+    }
+  ]
+}

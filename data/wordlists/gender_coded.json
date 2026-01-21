@@ -1,0 +1,151 @@
+{
+  "masculine_coded": {
+    "high_severity": [
+      {
+        "term": "rockstar",
+        "explanation": "Masculine-coded term that may discourage female applicants",
+        "suggestion": "skilled professional"
+      },
+      {
+        "term": "ninja",
+        "explanation": "Masculine-coded term often associated with aggressive tech culture",
+        "suggestion": "expert"
+      },
+      {
+        "term": "guru",
+        "explanation": "Masculine-coded term that can discourage diverse applicants",
+        "suggestion": "specialist"
+      },
+      {
+        "term": "hacker",
+        "explanation": "Masculine-coded term with aggressive connotations",
+        "suggestion": "developer"
+      }
+    ],
+    "medium_severity": [
+      {
+        "term": "dominant",
+        "explanation": "Masculine-coded trait that may discourage female applicants",
+        "suggestion": "influential"
+      },
+      {
+        "term": "aggressive",
+        "explanation": "Masculine-coded trait linked to stereotypically male behavior",
+        "suggestion": "proactive"
+      },
+      {
+        "term": "competitive",
+        "explanation": "Masculine-coded trait that research shows discourages female applicants",
+        "suggestion": "driven"
+      },
+      {
+        "term": "fearless",
+        "explanation": "Masculine-coded trait emphasizing stereotypically male attributes",
+        "suggestion": "confident"
+      },
+      {
+        "term": "ambitious",
+        "explanation": "Can be perceived as masculine-coded in certain contexts",
+        "suggestion": "motivated"
+      },
+      {
+        "term": "decisive",
+        "explanation": "Masculine-coded leadership trait",
+        "suggestion": "able to make sound decisions"
+      },
+      {
+        "term": "assertive",
+        "explanation": "Masculine-coded communication style",
+        "suggestion": "clear communicator"
+      }
+    ],
+    "low_severity": [
+      {
+        "term": "lead",
+        "explanation": "Neutral but context-dependent; may be masculine-coded when overused",
+        "suggestion": null
+      },
+      {
+        "term": "driven",
+        "explanation": "Mildly masculine-coded",
+        "suggestion": null
+      }
+    ]
+  },
+  "gendered_pronouns": [
+    {
+      "pattern": "\\bhe\\b",
+      "explanation": "Gendered pronoun assumes male candidate",
+      "suggestion": "they",
+      "severity": "medium"
+    },
+    {
+      "pattern": "\\bhis\\b",
+      "explanation": "Gendered pronoun assumes male candidate",
+      "suggestion": "their",
+      "severity": "medium"
+    },
+    {
+      "pattern": "\\bhim\\b",
+      "explanation": "Gendered pronoun assumes male candidate",
+      "suggestion": "them",
+      "severity": "medium"
+    },
+    {
+      "pattern": "\\bhimself\\b",
+      "explanation": "Gendered pronoun assumes male candidate",
+      "suggestion": "themselves",
+      "severity": "medium"
+    }
+  ],
+  "gendered_titles": [
+    {
+      "term": "salesman",
+      "explanation": "Gendered job title excludes other genders",
+      "suggestion": "salesperson",
+      "severity": "high"
+    },
+    {
+      "term": "salesmen",
+      "explanation": "Gendered job title excludes other genders",
+      "suggestion": "salespeople",
+      "severity": "high"
+    },
+    {
+      "term": "chairman",
+      "explanation": "Gendered job title excludes other genders",
+      "suggestion": "chairperson",
+      "severity": "high"
+    },
+    {
+      "term": "foreman",
+      "explanation": "Gendered job title excludes other genders",
+      "suggestion": "supervisor",
+      "severity": "high"
+    },
+    {
+      "term": "businessman",
+      "explanation": "Gendered job title excludes other genders",
+      "suggestion": "businessperson",
+      "severity": "high"
+    },
+    {
+      "term": "manpower",
+      "explanation": "Gendered term assuming male workforce",
+      "suggestion": "workforce",
+      "severity": "medium"
+    },
+    {
+      "term": "mankind",
+      "explanation": "Gendered term",
+      "suggestion": "humanity",
+      "severity": "low"
+    },
+    {
+      "term": "man-hours",
+      "explanation": "Gendered term for labor measurement",
+      "suggestion": "work hours",
+      "severity": "medium"
+    }
+  ]
+}

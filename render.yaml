@@ -1,0 +1,41 @@
+# Render Blueprint - FairHire AI Deployment Configuration
+# https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: fairhire-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+
+    # Health check configuration
+    healthCheckPath: /health
+
+    # Instance configuration (Free tier to start)
+    plan: free
+
+    # Environment variables
+    envVars:
+      - key: FAIRHIRE_API_HOST
+        value: "0.0.0.0"
+      - key: FAIRHIRE_API_PORT
+        value: "8000"
+      - key: FAIRHIRE_MAX_TEXT_LENGTH
+        value: "50000"
+      - key: FAIRHIRE_DATA_DIR
+        value: "data"
+      - key: FAIRHIRE_WORDLISTS_DIR
+        value: "data/wordlists"
+      - key: PYTHON_ENV
+        value: "production"
+
+    # Auto-deploy on push to main branch
+    autoDeploy: true
+
+    # Build filter - only deploy when relevant files change
+    buildFilter:
+      paths:
+        - src/**
+        - data/**
+        - requirements.txt
+        - Dockerfile
