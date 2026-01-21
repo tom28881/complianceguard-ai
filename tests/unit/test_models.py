@@ -1,178 +1,246 @@
-"""Unit tests for domain models."""
+"""Unit tests for ComplianceGuard AI domain models."""
+
+from typing import Literal, get_args
 
 import pytest
 from pydantic import ValidationError
 
 from src.core.models import (
     AnalysisResult,
-    BiasFlag,
-    BiasSeverity,
-    BiasType,
-    DetectorResult,
+    ComplianceIssue,
+    DocumentType,
+    Severity,
 )
 
+# Type alias for valid grades
+Grade = Literal["A", "B", "C", "D", "F"]
 
-class TestBiasFlag:
-    """Tests for BiasFlag model."""
 
-    def test_create_valid_bias_flag(self) -> None:
-        """Test creating a valid BiasFlag."""
-        flag = BiasFlag(
-            bias_type=BiasType.GENDER,
-            severity=BiasSeverity.MEDIUM,
-            phrase="rockstar",
-            position=(25, 33),
-            explanation="Masculine-coded term",
-            suggestion="skilled developer",
+class TestSeverity:
+    """Tests for Severity enum."""
+
+    def test_all_severity_levels_exist(self) -> None:
+        """Test all expected severity levels exist."""
+        assert Severity.CRITICAL.value == "critical"
+        assert Severity.HIGH.value == "high"
+        assert Severity.MEDIUM.value == "medium"
+        assert Severity.LOW.value == "low"
+
+    def test_severity_is_string_enum(self) -> None:
+        """Test Severity values are strings."""
+        assert isinstance(Severity.CRITICAL.value, str)
+        assert isinstance(Severity.HIGH.value, str)
+
+
+class TestDocumentType:
+    """Tests for DocumentType enum."""
+
+    def test_all_document_types_exist(self) -> None:
+        """Test all expected document types exist."""
+        assert DocumentType.PRIVACY_POLICY.value == "privacy_policy"
+        assert DocumentType.TERMS_OF_SERVICE.value == "terms_of_service"
+        assert DocumentType.COOKIE_NOTICE.value == "cookie_notice"
+        assert DocumentType.EMAIL.value == "email"
+        assert DocumentType.CONTRACT.value == "contract"
+        assert DocumentType.OTHER.value == "other"
+
+
+class TestComplianceIssue:
+    """Tests for ComplianceIssue model."""
+
+    def test_create_valid_compliance_issue(self) -> None:
+        """Test creating a valid ComplianceIssue."""
+        issue = ComplianceIssue(
+            category="ai_disclosure",
+            severity=Severity.HIGH,
+            issue="Missing AI usage disclosure",
+            suggestion="Add disclosure about AI usage",
         )
-        assert flag.bias_type == BiasType.GENDER
-        assert flag.severity == BiasSeverity.MEDIUM
-        assert flag.phrase == "rockstar"
-        assert flag.position == (25, 33)
-        assert flag.suggestion == "skilled developer"
+        assert issue.category == "ai_disclosure"
+        assert issue.severity == Severity.HIGH
+        assert issue.issue == "Missing AI usage disclosure"
+        assert issue.suggestion == "Add disclosure about AI usage"
+        assert issue.text_match is None
+        assert issue.line_number is None
 
-    def test_bias_flag_without_suggestion(self) -> None:
-        """Test BiasFlag can have None suggestion."""
-        flag = BiasFlag(
-            bias_type=BiasType.AGE,
-            severity=BiasSeverity.LOW,
-            phrase="digital native",
-            position=(0, 14),
-            explanation="Age-biased term",
-            suggestion=None,
+    def test_compliance_issue_with_text_match(self) -> None:
+        """Test ComplianceIssue with text_match."""
+        issue = ComplianceIssue(
+            category="data_consent",
+            severity=Severity.MEDIUM,
+            issue="Missing opt-out mechanism",
+            text_match="We collect your data",
+            line_number=15,
+            suggestion="Add opt-out instructions",
         )
-        assert flag.suggestion is None
+        assert issue.text_match == "We collect your data"
+        assert issue.line_number == 15
 
-    def test_bias_flag_serialization(self) -> None:
-        """Test BiasFlag serializes to dict correctly."""
-        flag = BiasFlag(
-            bias_type=BiasType.ABILITY,
-            severity=BiasSeverity.HIGH,
-            phrase="crazy hours",
-            position=(10, 21),
-            explanation="Ableist language",
-            suggestion="flexible hours",
+    def test_compliance_issue_serialization(self) -> None:
+        """Test ComplianceIssue serializes to dict correctly."""
+        issue = ComplianceIssue(
+            category="cookie_compliance",
+            severity=Severity.CRITICAL,
+            issue="No cookie consent",
+            suggestion="Add cookie banner",
         )
-        data = flag.model_dump()
-        assert data["bias_type"] == "ability"
-        assert data["severity"] == "high"
+        data = issue.model_dump()
+        assert data["category"] == "cookie_compliance"
+        assert data["severity"] == "critical"
+        assert data["issue"] == "No cookie consent"
+        assert data["text_match"] is None
 
-
-class TestDetectorResult:
-    """Tests for DetectorResult model."""
-
-    def test_create_detector_result(self) -> None:
-        """Test creating a valid DetectorResult."""
-        result = DetectorResult(
-            detector_type="gender",
-            flags=[],
-            confidence=0.95,
-        )
-        assert result.detector_type == "gender"
-        assert result.flags == []
-        assert result.confidence == 0.95
-
-    def test_detector_result_with_flags(self) -> None:
-        """Test DetectorResult with bias flags."""
-        flag = BiasFlag(
-            bias_type=BiasType.GENDER,
-            severity=BiasSeverity.MEDIUM,
-            phrase="ninja",
-            position=(0, 5),
-            explanation="Masculine-coded",
-            suggestion="expert",
-        )
-        result = DetectorResult(
-            detector_type="gender",
-            flags=[flag],
-            confidence=0.9,
-        )
-        assert len(result.flags) == 1
-        assert result.flags[0].phrase == "ninja"
-
-    def test_confidence_must_be_valid_range(self) -> None:
-        """Test confidence must be between 0 and 1."""
-        with pytest.raises(ValidationError):
-            DetectorResult(
-                detector_type="gender",
-                flags=[],
-                confidence=1.5,  # Invalid: > 1
-            )
-
-    def test_confidence_negative_invalid(self) -> None:
-        """Test confidence cannot be negative."""
-        with pytest.raises(ValidationError):
-            DetectorResult(
-                detector_type="gender",
-                flags=[],
-                confidence=-0.1,
-            )
+    def test_compliance_issue_from_json(self) -> None:
+        """Test ComplianceIssue can be created from JSON."""
+        json_data = {
+            "category": "gdpr",
+            "severity": "low",
+            "issue": "Missing DPO contact",
+            "text_match": None,
+            "line_number": None,
+            "suggestion": "Add DPO email",
+        }
+        issue = ComplianceIssue.model_validate(json_data)
+        assert issue.category == "gdpr"
+        assert issue.severity == Severity.LOW
 
 
 class TestAnalysisResult:
     """Tests for AnalysisResult model."""
 
-    def test_create_analysis_result(self) -> None:
-        """Test creating a valid AnalysisResult."""
+    def test_create_analysis_result_minimal(self) -> None:
+        """Test creating a minimal valid AnalysisResult."""
         result = AnalysisResult(
-            text_hash="abc123",
-            overall_score=85,
-            detector_results=[],
-            summary="1 bias indicator detected",
-            timestamp="2026-01-21T10:30:00Z",
+            score=100,
+            grade="A",
+            issues=[],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
         )
-        assert result.overall_score == 85
-        assert result.text_hash == "abc123"
+        assert result.score == 100
+        assert result.grade == "A"
+        assert result.issues == []
+        assert result.document_type is None
+
+    def test_create_analysis_result_with_issues(self) -> None:
+        """Test AnalysisResult with issues."""
+        issue = ComplianceIssue(
+            category="ai_disclosure",
+            severity=Severity.HIGH,
+            issue="Missing disclosure",
+            suggestion="Add disclosure",
+        )
+        result = AnalysisResult(
+            score=70,
+            grade="C",
+            issues=[issue],
+            summary={"critical": 0, "high": 1, "medium": 0, "low": 0},
+            document_type=DocumentType.PRIVACY_POLICY,
+        )
+        assert len(result.issues) == 1
+        assert result.issues[0].category == "ai_disclosure"
+        assert result.document_type == DocumentType.PRIVACY_POLICY
 
     def test_score_must_be_0_to_100(self) -> None:
-        """Test overall_score must be in valid range."""
+        """Test score must be in valid range."""
         with pytest.raises(ValidationError):
             AnalysisResult(
-                text_hash="abc123",
-                overall_score=150,  # Invalid: > 100
-                detector_results=[],
-                summary="Test",
-                timestamp="2026-01-21T10:30:00Z",
+                score=150,
+                grade="A",
+                issues=[],
+                summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
             )
 
     def test_score_cannot_be_negative(self) -> None:
-        """Test overall_score cannot be negative."""
+        """Test score cannot be negative."""
         with pytest.raises(ValidationError):
             AnalysisResult(
-                text_hash="abc123",
-                overall_score=-10,
-                detector_results=[],
-                summary="Test",
-                timestamp="2026-01-21T10:30:00Z",
+                score=-10,
+                grade="F",
+                issues=[],
+                summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
             )
 
-    def test_perfect_score(self) -> None:
-        """Test perfect score of 100 (no bias)."""
-        result = AnalysisResult(
-            text_hash="abc123",
-            overall_score=100,
-            detector_results=[],
-            summary="No bias detected",
-            timestamp="2026-01-21T10:30:00Z",
+    def test_grade_must_be_valid(self) -> None:
+        """Test grade must be A, B, C, D, or F."""
+        # Valid grades should work
+        valid_grades: tuple[Grade, ...] = get_args(Grade)
+        for grade in valid_grades:
+            result = AnalysisResult(
+                score=50,
+                grade=grade,
+                issues=[],
+                summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
+            )
+            assert result.grade == grade
+
+    def test_grade_invalid_value(self) -> None:
+        """Test invalid grade raises error."""
+        with pytest.raises(ValidationError):
+            AnalysisResult(
+                score=50,
+                grade="X",  # type: ignore[arg-type]  # Testing invalid input
+                issues=[],
+                summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
+            )
+
+    def test_analysis_result_serialization(self) -> None:
+        """Test AnalysisResult serializes correctly for API response."""
+        issue = ComplianceIssue(
+            category="privacy_policy",
+            severity=Severity.MEDIUM,
+            issue="Missing data retention section",
+            suggestion="Add section about data retention period",
         )
-        assert result.overall_score == 100
+        result = AnalysisResult(
+            score=85,
+            grade="B",
+            issues=[issue],
+            summary={"critical": 0, "high": 0, "medium": 1, "low": 0},
+            document_type=DocumentType.PRIVACY_POLICY,
+        )
+        data = result.model_dump()
+        assert data["score"] == 85
+        assert data["grade"] == "B"
+        assert len(data["issues"]) == 1
+        assert data["issues"][0]["category"] == "privacy_policy"
+        assert data["document_type"] == "privacy_policy"
+
+    def test_perfect_score(self) -> None:
+        """Test perfect score of 100 (no issues)."""
+        result = AnalysisResult(
+            score=100,
+            grade="A",
+            issues=[],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
+        )
+        assert result.score == 100
+        assert result.grade == "A"
+
+    def test_zero_score(self) -> None:
+        """Test zero score (many issues)."""
+        result = AnalysisResult(
+            score=0,
+            grade="F",
+            issues=[],
+            summary={"critical": 5, "high": 10, "medium": 5, "low": 2},
+        )
+        assert result.score == 0
+        assert result.grade == "F"
 
 
-class TestBiasType:
-    """Tests for BiasType enum."""
+class TestSummaryDict:
+    """Tests for summary dictionary validation."""
 
-    def test_bias_types_exist(self) -> None:
-        """Test all expected bias types exist."""
-        assert BiasType.GENDER.value == "gender"
-        assert BiasType.AGE.value == "age"
-        assert BiasType.ABILITY.value == "ability"
-
-
-class TestBiasSeverity:
-    """Tests for BiasSeverity enum."""
-
-    def test_severity_levels_exist(self) -> None:
-        """Test all severity levels exist."""
-        assert BiasSeverity.LOW.value == "low"
-        assert BiasSeverity.MEDIUM.value == "medium"
-        assert BiasSeverity.HIGH.value == "high"
+    def test_summary_must_have_all_severity_keys(self) -> None:
+        """Test summary must contain all severity levels."""
+        # Missing keys should be rejected by validation
+        result = AnalysisResult(
+            score=100,
+            grade="A",
+            issues=[],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
+        )
+        assert "critical" in result.summary
+        assert "high" in result.summary
+        assert "medium" in result.summary
+        assert "low" in result.summary

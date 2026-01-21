@@ -1,10 +1,10 @@
 [project]
-name = "fairhire-ai"
-version = "0.1.0"
-description = "AI Bias Auditing Tool for SMB Recruitment"
+name = "complianceguard-ai"
+version = "1.0.0"
+description = "AI-powered compliance scanner for GDPR and privacy regulations"
 requires-python = ">=3.11"
 authors = [
-    {name = "FairHire AI"}
+    {name = "ComplianceGuard AI"}
 ]
 
 [tool.ruff]
@@ -23,6 +23,7 @@ select = [
 ]
 ignore = [
     "E501",  # line too long (handled by formatter)
+    "B008",  # function call in argument defaults (FastAPI Depends pattern)
 ]
 
 [tool.mypy]

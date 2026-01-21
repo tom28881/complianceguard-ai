@@ -9,20 +9,23 @@ class Settings:
     """Application settings loaded from environment."""
 
     # Paths
-    data_dir: str = os.getenv("FAIRHIRE_DATA_DIR", "data")
-    wordlists_dir: str = os.getenv("FAIRHIRE_WORDLISTS_DIR", "data/wordlists")
+    data_dir: str = os.getenv("CG_DATA_DIR", "data")
+    rules_dir: str = os.getenv("CG_RULES_DIR", "data/compliance_rules")
 
     # Limits
-    max_text_length: int = int(os.getenv("FAIRHIRE_MAX_TEXT_LENGTH", "50000"))
-
-    # Scoring
-    high_severity_penalty: int = int(os.getenv("FAIRHIRE_HIGH_PENALTY", "15"))
-    medium_severity_penalty: int = int(os.getenv("FAIRHIRE_MEDIUM_PENALTY", "8"))
-    low_severity_penalty: int = int(os.getenv("FAIRHIRE_LOW_PENALTY", "3"))
+    max_text_length: int = int(os.getenv("CG_MAX_TEXT_LENGTH", "100000"))
+    max_file_size_mb: int = int(os.getenv("CG_MAX_FILE_SIZE_MB", "10"))
 
     # API
-    api_host: str = os.getenv("FAIRHIRE_API_HOST", "0.0.0.0")
-    api_port: int = int(os.getenv("FAIRHIRE_API_PORT", "8000"))
+    api_host: str = os.getenv("CG_API_HOST", "0.0.0.0")
+    api_port: int = int(os.getenv("CG_API_PORT", "8000"))
+    debug: bool = os.getenv("CG_DEBUG", "false").lower() == "true"
+
+    # Rate limiting
+    rate_limit_per_minute: int = int(os.getenv("CG_RATE_LIMIT", "60"))
+
+    # Allowed file extensions for upload
+    allowed_extensions: tuple[str, ...] = (".txt", ".pdf", ".docx")
 
 
 def get_settings() -> Settings:

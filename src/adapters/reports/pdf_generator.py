@@ -1,12 +1,20 @@
-"""PDF report generator for FairHire AI analysis results."""
+"""PDF report generator for ComplianceGuard AI compliance analysis results.
+
+Uses ReportLab for professional PDF generation with:
+- Executive summary with score and grade
+- Severity-colored issue tables
+- Header/footer with branding
+- Multi-page support
+"""
 
 import io
-from typing import Any, BinaryIO
+from datetime import UTC, datetime
+from typing import Any
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.lib.units import cm, mm
+from reportlab.lib.units import inch
 from reportlab.platypus import (
     Paragraph,
     SimpleDocTemplate,
@@ -15,60 +23,63 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-from src.core.models import AnalysisResult, BiasFlag, BiasSeverity
+from src.core.models import AnalysisResult, Severity
+
+# Color mappings for grades and severities
+GRADE_COLORS: dict[str, colors.Color] = {
+    "A": colors.Color(0.2, 0.7, 0.3),  # Green
+    "B": colors.Color(0.5, 0.7, 0.3),  # Light green
+    "C": colors.Color(0.9, 0.7, 0.2),  # Yellow
+    "D": colors.Color(0.9, 0.5, 0.2),  # Orange
+    "F": colors.Color(0.8, 0.2, 0.2),  # Red
+}
+
+SEVERITY_COLORS: dict[Severity, colors.Color] = {
+    Severity.CRITICAL: colors.Color(0.8, 0.1, 0.1),  # Dark red
+    Severity.HIGH: colors.Color(0.9, 0.4, 0.2),  # Orange-red
+    Severity.MEDIUM: colors.Color(0.9, 0.7, 0.2),  # Yellow
+    Severity.LOW: colors.Color(0.5, 0.7, 0.5),  # Light green
+}
 
 
-class PDFReportGenerator:
-    """Generates professional PDF reports from bias analysis results.
+class PDFGenerator:
+    """Generates professional PDF compliance reports from analysis results."""
 
-    Uses ReportLab to create structured reports with:
-    - Header with title and timestamp
-    - Overall score with color coding
-    - Detailed table of bias flags
-    - Severity indicators
-    """
-
-    DEFAULT_TITLE = "FairHire AI Bias Analysis Report"
-
-    # Color scheme for severity levels
-    SEVERITY_COLORS = {
-        BiasSeverity.HIGH: colors.Color(0.9, 0.2, 0.2),  # Red
-        BiasSeverity.MEDIUM: colors.Color(0.9, 0.6, 0.1),  # Orange
-        BiasSeverity.LOW: colors.Color(0.9, 0.8, 0.1),  # Yellow
-    }
-
-    # Score color thresholds
-    SCORE_COLORS = {
-        "excellent": colors.Color(0.2, 0.7, 0.3),  # Green (80-100)
-        "good": colors.Color(0.5, 0.7, 0.2),  # Light green (60-79)
-        "fair": colors.Color(0.9, 0.6, 0.1),  # Orange (40-59)
-        "poor": colors.Color(0.9, 0.2, 0.2),  # Red (0-39)
-    }
-
-    def __init__(self, title: str | None = None) -> None:
-        """Initialize PDF generator with optional custom title.
+    def __init__(self, company_name: str = "ComplianceGuard AI") -> None:
+        """Initialize PDF generator.
 
         Args:
-            title: Custom report title. Defaults to DEFAULT_TITLE.
+            company_name: Company name to display in report header.
         """
-        self.title = title or self.DEFAULT_TITLE
+        self.company_name = company_name
         self._styles = getSampleStyleSheet()
         self._setup_custom_styles()
 
     def _setup_custom_styles(self) -> None:
-        """Configure custom paragraph styles for the report."""
+        """Setup custom paragraph styles for the report."""
         self._styles.add(
             ParagraphStyle(
-                name="ReportTitle",
+                "ReportTitle",
                 parent=self._styles["Heading1"],
                 fontSize=24,
                 spaceAfter=20,
+                alignment=1,  # Center
                 textColor=colors.Color(0.2, 0.2, 0.4),
             )
         )
         self._styles.add(
             ParagraphStyle(
-                name="ScoreDisplay",
+                "SectionHeader",
+                parent=self._styles["Heading2"],
+                fontSize=14,
+                spaceBefore=20,
+                spaceAfter=10,
+                textColor=colors.Color(0.2, 0.2, 0.4),
+            )
+        )
+        self._styles.add(
+            ParagraphStyle(
+                "GradeDisplay",
                 parent=self._styles["Normal"],
                 fontSize=48,
                 alignment=1,  # Center
@@ -77,222 +88,269 @@ class PDFReportGenerator:
         )
         self._styles.add(
             ParagraphStyle(
-                name="SectionHeader",
-                parent=self._styles["Heading2"],
-                fontSize=14,
-                spaceBefore=20,
-                spaceAfter=10,
-                textColor=colors.Color(0.3, 0.3, 0.5),
+                "ScoreDisplay",
+                parent=self._styles["Normal"],
+                fontSize=16,
+                alignment=1,  # Center
+                spaceAfter=20,
             )
         )
         self._styles.add(
             ParagraphStyle(
-                name="SummaryText",
+                "IssueText",
                 parent=self._styles["Normal"],
-                fontSize=12,
-                spaceAfter=15,
+                fontSize=9,
+                leading=11,
+            )
+        )
+        self._styles.add(
+            ParagraphStyle(
+                "Footer",
+                parent=self._styles["Normal"],
+                fontSize=8,
+                textColor=colors.gray,
             )
         )
 
-    def generate(self, analysis_result: AnalysisResult) -> bytes:
-        """Generate PDF report as bytes.
+    def generate(self, result: AnalysisResult) -> io.BytesIO:
+        """Generate PDF report from analysis result.
 
         Args:
-            analysis_result: The bias analysis result to render.
+            result: Analysis result containing score, grade, and issues.
 
         Returns:
-            PDF content as bytes.
+            BytesIO containing the generated PDF.
         """
         buffer = io.BytesIO()
-        self.generate_to_buffer(analysis_result, buffer)
-        buffer.seek(0)
-        return buffer.read()
-
-    def generate_to_buffer(
-        self, analysis_result: AnalysisResult, buffer: BinaryIO
-    ) -> None:
-        """Generate PDF report and write to a buffer.
-
-        Args:
-            analysis_result: The bias analysis result to render.
-            buffer: A writable binary buffer (e.g., BytesIO or file).
-        """
         doc = SimpleDocTemplate(
             buffer,
             pagesize=A4,
-            rightMargin=2 * cm,
-            leftMargin=2 * cm,
-            topMargin=2 * cm,
-            bottomMargin=2 * cm,
+            rightMargin=0.75 * inch,
+            leftMargin=0.75 * inch,
+            topMargin=0.75 * inch,
+            bottomMargin=0.75 * inch,
         )
 
-        story: list[Paragraph | Spacer | Table] = []
+        story: list[Any] = []
 
-        # Title
-        story.append(Paragraph(self.title, self._styles["ReportTitle"]))
+        # Build document content
+        self._add_header(story)
+        self._add_grade_section(story, result)
+        self._add_summary_section(story, result)
+        self._add_document_info(story, result)
+        self._add_issues_section(story, result)
+        self._add_footer(story)
 
-        # Timestamp
+        # Build PDF
+        doc.build(story)
+        buffer.seek(0)
+        return buffer
+
+    def _add_header(self, story: list[Any]) -> None:
+        """Add report header with title and company name."""
         story.append(
             Paragraph(
-                f"Generated: {analysis_result.timestamp}",
+                "Compliance Analysis Report",
+                self._styles["ReportTitle"],
+            )
+        )
+        story.append(
+            Paragraph(
+                f"Generated by {self.company_name}",
                 self._styles["Normal"],
             )
         )
-        story.append(Spacer(1, 10 * mm))
+        story.append(Spacer(1, 10))
 
-        # Overall Score Section
-        story.append(Paragraph("Overall Score", self._styles["SectionHeader"]))
-        score_color = self._get_score_color(analysis_result.overall_score)
-        score_text = f'<font color="#{self._color_to_hex(score_color)}">{analysis_result.overall_score}/100</font>'
-        story.append(Paragraph(score_text, self._styles["ScoreDisplay"]))
+    def _add_grade_section(self, story: list[Any], result: AnalysisResult) -> None:
+        """Add grade and score display section."""
+        grade_color = GRADE_COLORS.get(result.grade, colors.black)
 
-        # Summary
-        story.append(Paragraph(analysis_result.summary, self._styles["SummaryText"]))
-        story.append(Spacer(1, 10 * mm))
+        # Grade display
+        grade_style = ParagraphStyle(
+            "GradeColored",
+            parent=self._styles["GradeDisplay"],
+            textColor=grade_color,
+        )
+        story.append(Paragraph(f"Grade: {result.grade}", grade_style))
 
-        # Bias Flags Table
-        all_flags = self._collect_all_flags(analysis_result)
-        if all_flags:
-            story.append(Paragraph("Detected Bias Indicators", self._styles["SectionHeader"]))
-            story.append(self._create_flags_table(all_flags))
-        else:
-            story.append(
-                Paragraph(
-                    "No bias indicators were detected in the analyzed text.",
-                    self._styles["SummaryText"],
-                )
+        # Score display
+        story.append(
+            Paragraph(
+                f"Compliance Score: {result.score}/100",
+                self._styles["ScoreDisplay"],
             )
+        )
 
-        doc.build(story)
+    def _add_summary_section(self, story: list[Any], result: AnalysisResult) -> None:
+        """Add executive summary section with issue counts."""
+        story.append(Paragraph("Executive Summary", self._styles["SectionHeader"]))
 
-    def _get_score_color(self, score: int) -> colors.Color:
-        """Get color for score display based on value.
-
-        Args:
-            score: Score value (0-100).
-
-        Returns:
-            Color object for the score display.
-        """
-        if score >= 80:
-            return self.SCORE_COLORS["excellent"]
-        if score >= 60:
-            return self.SCORE_COLORS["good"]
-        if score >= 40:
-            return self.SCORE_COLORS["fair"]
-        return self.SCORE_COLORS["poor"]
-
-    def _color_to_hex(self, color: colors.Color) -> str:
-        """Convert ReportLab color to hex string.
-
-        Args:
-            color: ReportLab Color object.
-
-        Returns:
-            Hex color string without # prefix.
-        """
-        r = int(color.red * 255)
-        g = int(color.green * 255)
-        b = int(color.blue * 255)
-        return f"{r:02x}{g:02x}{b:02x}"
-
-    def _collect_all_flags(self, analysis_result: AnalysisResult) -> list[BiasFlag]:
-        """Collect all bias flags from all detector results.
-
-        Args:
-            analysis_result: The analysis result containing detector results.
-
-        Returns:
-            List of all bias flags sorted by severity (high first).
-        """
-        all_flags: list[BiasFlag] = []
-        for detector_result in analysis_result.detector_results:
-            all_flags.extend(detector_result.flags)
-
-        # Sort by severity (HIGH first, then MEDIUM, then LOW)
-        severity_order = {BiasSeverity.HIGH: 0, BiasSeverity.MEDIUM: 1, BiasSeverity.LOW: 2}
-        return sorted(all_flags, key=lambda f: severity_order.get(f.severity, 3))
-
-    def _create_flags_table(self, flags: list[BiasFlag]) -> Table:
-        """Create a formatted table of bias flags.
-
-        Args:
-            flags: List of bias flags to display.
-
-        Returns:
-            ReportLab Table object.
-        """
-        # Table header
-        header = ["Severity", "Type", "Phrase", "Explanation", "Suggestion"]
-        data = [header]
-
-        # Table rows
-        for flag in flags:
-            phrase = self._truncate_text(flag.phrase, 30)
-            explanation = self._truncate_text(flag.explanation, 50)
-            suggestion = flag.suggestion or "-"
-            suggestion = self._truncate_text(suggestion, 30)
-
-            row = [
-                flag.severity.value.upper(),
-                flag.bias_type.value.capitalize(),
-                phrase,
-                explanation,
-                suggestion,
-            ]
-            data.append(row)
-
-        # Create table with column widths
-        col_widths = [2 * cm, 2 * cm, 3 * cm, 5 * cm, 3 * cm]
-        table = Table(data, colWidths=col_widths)
-
-        # Style the table
-        style_commands: list[Any] = [
-            # Header styling
-            ("BACKGROUND", (0, 0), (-1, 0), colors.Color(0.2, 0.2, 0.4)),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
-            ("FONTSIZE", (0, 0), (-1, 0), 10),
-            ("ALIGN", (0, 0), (-1, 0), "CENTER"),
-            # Body styling
-            ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
-            ("FONTSIZE", (0, 1), (-1, -1), 9),
-            ("ALIGN", (0, 1), (1, -1), "CENTER"),
-            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-            # Grid
-            ("INNERGRID", (0, 0), (-1, -1), 0.25, colors.grey),
-            ("BOX", (0, 0), (-1, -1), 0.5, colors.black),
-            # Alternating row colors
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.Color(0.95, 0.95, 0.98)]),
+        # Summary table
+        summary_data = [
+            ["Severity", "Count"],
+            ["Critical Issues", str(result.summary.get("critical", 0))],
+            ["High Issues", str(result.summary.get("high", 0))],
+            ["Medium Issues", str(result.summary.get("medium", 0))],
+            ["Low Issues", str(result.summary.get("low", 0))],
+            ["Total Issues", str(len(result.issues))],
         ]
 
-        # Color-code severity cells
-        for i, flag in enumerate(flags, start=1):
-            severity_color = self.SEVERITY_COLORS.get(
-                flag.severity, colors.grey
+        summary_table = Table(summary_data, colWidths=[2.5 * inch, 1.5 * inch])
+        summary_table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), colors.Color(0.2, 0.2, 0.4)),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.whitesmoke),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, 0), 10),
+                    ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+                    ("ALIGN", (1, 0), (1, -1), "CENTER"),
+                    ("GRID", (0, 0), (-1, -1), 0.5, colors.gray),
+                    ("BACKGROUND", (0, 1), (-1, 1), colors.Color(0.95, 0.85, 0.85)),
+                    ("BACKGROUND", (0, 2), (-1, 2), colors.Color(0.95, 0.9, 0.85)),
+                    ("BACKGROUND", (0, 3), (-1, 3), colors.Color(0.95, 0.95, 0.85)),
+                    ("BACKGROUND", (0, 4), (-1, 4), colors.Color(0.9, 0.95, 0.9)),
+                    ("FONTSIZE", (0, 1), (-1, -1), 9),
+                ]
             )
-            # Light background version of the severity color
-            bg_color = colors.Color(
-                0.9 + severity_color.red * 0.1,
-                0.9 + severity_color.green * 0.1,
-                0.9 + severity_color.blue * 0.1,
-            )
-            style_commands.append(("BACKGROUND", (0, i), (0, i), bg_color))
-            style_commands.append(("TEXTCOLOR", (0, i), (0, i), severity_color))
+        )
+        story.append(summary_table)
+        story.append(Spacer(1, 15))
 
-        table.setStyle(TableStyle(style_commands))
-        return table
+    def _add_document_info(self, story: list[Any], result: AnalysisResult) -> None:
+        """Add document information section."""
+        story.append(Paragraph("Document Information", self._styles["SectionHeader"]))
+
+        doc_type_display = "Not specified"
+        if result.document_type:
+            doc_type_display = result.document_type.value.replace("_", " ").title()
+
+        info_data = [
+            ["Document Type", doc_type_display],
+            [
+                "Analysis Date",
+                datetime.now(tz=UTC).strftime("%Y-%m-%d %H:%M UTC"),
+            ],
+        ]
+
+        info_table = Table(info_data, colWidths=[2 * inch, 4 * inch])
+        info_table.setStyle(
+            TableStyle(
+                [
+                    ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 9),
+                    ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ]
+            )
+        )
+        story.append(info_table)
+        story.append(Spacer(1, 15))
+
+    def _add_issues_section(self, story: list[Any], result: AnalysisResult) -> None:
+        """Add detailed issues section with all compliance issues."""
+        story.append(
+            Paragraph("Detailed Compliance Issues", self._styles["SectionHeader"])
+        )
+
+        if not result.issues:
+            story.append(
+                Paragraph(
+                    "No compliance issues found. Your document meets all checked requirements.",
+                    self._styles["Normal"],
+                )
+            )
+            return
+
+        # Issues table header
+        issues_data: list[list[Any]] = [
+            ["#", "Category", "Severity", "Issue", "Suggestion"]
+        ]
+
+        for idx, issue in enumerate(result.issues, 1):
+            # Truncate long text to prevent table overflow
+            issue_text = self._truncate_text(issue.issue, 80)
+            suggestion_text = self._truncate_text(issue.suggestion, 100)
+
+            # Add line number info if available
+            if issue.line_number:
+                issue_text = f"{issue_text} (line {issue.line_number})"
+
+            issues_data.append(
+                [
+                    str(idx),
+                    Paragraph(issue.category.replace("_", " ").title(), self._styles["IssueText"]),
+                    Paragraph(issue.severity.value.upper(), self._styles["IssueText"]),
+                    Paragraph(issue_text, self._styles["IssueText"]),
+                    Paragraph(suggestion_text, self._styles["IssueText"]),
+                ]
+            )
+
+        issues_table = Table(
+            issues_data, colWidths=[0.3 * inch, 1 * inch, 0.7 * inch, 2 * inch, 2.5 * inch]
+        )
+
+        # Build table style with severity colors
+        table_style: list[tuple[Any, ...]] = [
+            ("BACKGROUND", (0, 0), (-1, 0), colors.Color(0.2, 0.2, 0.4)),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.whitesmoke),
+            ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+            ("FONTSIZE", (0, 0), (-1, 0), 9),
+            ("ALIGN", (0, 0), (-1, -1), "LEFT"),
+            ("ALIGN", (0, 0), (0, -1), "CENTER"),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.gray),
+            ("FONTSIZE", (0, 1), (-1, -1), 8),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ]
+
+        # Add severity-based row colors
+        for idx, issue in enumerate(result.issues, 1):
+            severity_color = SEVERITY_COLORS.get(issue.severity, colors.white)
+            # Lighten the color for background
+            light_color = colors.Color(
+                min(1, severity_color.red * 0.3 + 0.7),
+                min(1, severity_color.green * 0.3 + 0.7),
+                min(1, severity_color.blue * 0.3 + 0.7),
+            )
+            table_style.append(("BACKGROUND", (0, idx), (-1, idx), light_color))
+
+        issues_table.setStyle(TableStyle(table_style))
+        story.append(issues_table)
+
+    def _add_footer(self, story: list[Any]) -> None:
+        """Add report footer with generation info."""
+        story.append(Spacer(1, 30))
+        story.append(
+            Paragraph(
+                f"Report generated by {self.company_name} on "
+                f"{datetime.now(tz=UTC).strftime('%Y-%m-%d at %H:%M UTC')}. "
+                "This report is for informational purposes only and does not constitute legal advice.",
+                self._styles["Footer"],
+            )
+        )
 
     def _truncate_text(self, text: str, max_length: int) -> str:
-        """Truncate text to maximum length with ellipsis.
-
-        Args:
-            text: Text to truncate.
-            max_length: Maximum allowed length.
-
-        Returns:
-            Truncated text with ellipsis if needed.
-        """
+        """Truncate text to max length with ellipsis."""
         if len(text) <= max_length:
             return text
         return text[: max_length - 3] + "..."
+
+
+def generate_pdf_report(
+    result: AnalysisResult,
+    company_name: str = "ComplianceGuard AI",
+) -> io.BytesIO:
+    """Convenience function to generate PDF report.
+
+    Args:
+        result: Analysis result to generate report for.
+        company_name: Company name to display in report.
+
+    Returns:
+        BytesIO containing the generated PDF.
+    """
+    generator = PDFGenerator(company_name=company_name)
+    return generator.generate(result)

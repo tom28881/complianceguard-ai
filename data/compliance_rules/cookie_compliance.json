@@ -1,0 +1,198 @@
+{
+  "category": "cookie_compliance",
+  "version": "1.0.0",
+  "description": "Rules for detecting EU ePrivacy Directive (Cookie Law) compliance issues",
+  "rules": [
+    {
+      "id": "cc_001",
+      "name": "No Prior Consent Mechanism",
+      "description": "Cookie policy must establish prior consent before placing non-essential cookies (ePrivacy Art. 5(3))",
+      "severity": "critical",
+      "type": "absence",
+      "context_patterns": [
+        "cookie",
+        "cookies",
+        "tracking",
+        "analytics"
+      ],
+      "required_phrases": [
+        "obtain your consent before",
+        "consent before placing cookies",
+        "prior consent",
+        "explicit consent",
+        "cookies are not set until you accept",
+        "click accept to enable",
+        "must consent before",
+        "consent is obtained before",
+        "ask for your consent",
+        "request your consent"
+      ],
+      "suggestion": "Establish prior consent: 'We obtain your explicit consent before placing any non-essential cookies. No tracking cookies are set until you click Accept on our consent banner.'"
+    },
+    {
+      "id": "cc_002",
+      "name": "No Cookie Reject Option",
+      "description": "Cookie banner must provide an equally prominent reject option (EDPB guidelines)",
+      "severity": "critical",
+      "type": "absence",
+      "context_patterns": [
+        "cookie",
+        "cookies",
+        "consent"
+      ],
+      "required_phrases": [
+        "reject all",
+        "reject cookies",
+        "decline cookies",
+        "refuse cookies",
+        "opt out",
+        "say no to cookies",
+        "decline non-essential",
+        "reject non-essential",
+        "click reject",
+        "click decline"
+      ],
+      "suggestion": "Provide reject option: 'You can reject all non-essential cookies by clicking the Reject button. The reject option is equally visible and accessible as the accept option.'"
+    },
+    {
+      "id": "cc_003",
+      "name": "No Granular Cookie Control",
+      "description": "Users must be able to choose individual cookie categories (GDPR specificity requirement)",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "cookie",
+        "cookies",
+        "consent"
+      ],
+      "required_phrases": [
+        "choose which cookie categories",
+        "select individual cookies",
+        "granular control",
+        "manage cookie preferences",
+        "customize your cookie settings",
+        "cookie categories you can",
+        "select which cookies",
+        "choose which cookies",
+        "cookie preferences",
+        "manage cookies"
+      ],
+      "suggestion": "Provide granular control: 'You can choose which cookie categories to accept: Strictly Necessary (always active), Analytics (optional), Marketing (optional), Preferences (optional).'"
+    },
+    {
+      "id": "cc_004",
+      "name": "No Cookie Duration Disclosure",
+      "description": "Cookie policy must disclose cookie expiration/duration",
+      "severity": "medium",
+      "type": "absence",
+      "context_patterns": [
+        "cookie",
+        "cookies"
+      ],
+      "required_phrases": [
+        "cookies expire",
+        "cookie duration",
+        "cookies are stored for",
+        "session cookies expire",
+        "cookie lifetime",
+        "cookies valid for",
+        "expire after",
+        "expiration",
+        "stored for",
+        "valid for"
+      ],
+      "suggestion": "Disclose cookie durations: 'Session cookies expire when you close your browser. Analytics cookies expire after 12 months. Marketing cookies expire after 6 months.'"
+    },
+    {
+      "id": "cc_005",
+      "name": "No Third-Party Cookie Disclosure",
+      "description": "Cookie policy must disclose third-party cookie providers",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "cookie",
+        "cookies",
+        "tracking"
+      ],
+      "required_phrases": [
+        "third-party cookies",
+        "third party cookies",
+        "cookies from third parties",
+        "cookies placed by third",
+        "external providers",
+        "cookies from Google",
+        "cookies from Facebook",
+        "advertising partners",
+        "third party tracking",
+        "third-party providers"
+      ],
+      "suggestion": "Disclose third-party cookies: 'We use third-party cookies from: Google Analytics (analytics), Facebook Pixel (marketing). These providers may collect data as described in their privacy policies.'"
+    },
+    {
+      "id": "cc_006",
+      "name": "No Consent Withdrawal Mechanism",
+      "description": "Users must be able to withdraw cookie consent easily at any time",
+      "severity": "critical",
+      "type": "absence",
+      "context_patterns": [
+        "cookie",
+        "cookies",
+        "consent"
+      ],
+      "required_phrases": [
+        "withdraw your consent",
+        "revoke cookie consent",
+        "change your cookie preferences",
+        "update your consent",
+        "modify your cookie settings",
+        "opt out later",
+        "change consent",
+        "withdraw consent",
+        "revoke consent",
+        "update preferences"
+      ],
+      "suggestion": "Explain consent withdrawal: 'You can withdraw your cookie consent at any time by clicking the cookie settings icon at the bottom of any page, or by visiting our Cookie Preferences page.'"
+    },
+    {
+      "id": "cc_007",
+      "name": "Implied Consent From Browsing",
+      "description": "Consent cannot be implied from continued browsing or scrolling (explicit action required)",
+      "severity": "critical",
+      "type": "presence",
+      "patterns": [
+        "by continuing to browse",
+        "continued use implies",
+        "using this site means you accept",
+        "scrolling indicates acceptance",
+        "browsing constitutes consent",
+        "continuing to use this website",
+        "by using this website you agree to cookies",
+        "your use of this website constitutes",
+        "continued browsing implies",
+        "by continuing you consent",
+        "scrolling or clicking",
+        "implies acceptance of cookies",
+        "scrolling implies"
+      ],
+      "suggestion": "Remove implied consent claims. Consent must be explicit: 'Cookies are only placed after you click Accept. Continuing to browse without clicking Accept does not imply consent.'"
+    },
+    {
+      "id": "cc_008",
+      "name": "Dark Pattern Cookie Banner",
+      "description": "Cookie banner should not use dark patterns (pre-checked boxes, hidden reject)",
+      "severity": "high",
+      "type": "presence",
+      "patterns": [
+        "pre-selected by default",
+        "pre-checked by default",
+        "enabled by default",
+        "cookies are enabled by default",
+        "all cookies enabled by default",
+        "checked by default",
+        "selected by default",
+        "opt-out by default"
+      ],
+      "suggestion": "Remove dark patterns: 'No cookie categories are pre-selected. Users must actively choose which cookies to accept. Accept and Reject buttons have equal visual prominence.'"
+    }
+  ]
+}

@@ -1,48 +1,38 @@
-"""Dependency injection for FastAPI application."""
+"""Dependency injection for FastAPI application.
+
+ComplianceGuard AI - Compliance Scanner API Dependencies.
+"""
 
 import logging
 from functools import lru_cache
-from pathlib import Path
 
-from src.config import get_settings
-from src.core.analyzer import BiasAnalyzer
-from src.core.detectors import (
-    AbilityBiasDetector,
-    AgeBiasDetector,
-    GenderBiasDetector,
-)
+from src.adapters.parsers.file_parser import FileParser
+from src.core.analyzer import ComplianceAnalyzer, create_default_analyzer
 
 logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=1)
-def get_analyzer() -> BiasAnalyzer:
-    """Create and cache BiasAnalyzer instance.
+def get_analyzer() -> ComplianceAnalyzer:
+    """Create and cache ComplianceAnalyzer instance.
 
-    Uses LRU cache to ensure only one analyzer is created
-    (singleton pattern without global state).
+    Uses lru_cache to ensure single instance across requests.
 
     Returns:
-        Configured BiasAnalyzer with all detectors.
+        Configured ComplianceAnalyzer with all detectors.
     """
-    settings = get_settings()
-    wordlists_dir = Path(settings.wordlists_dir)
+    logger.info("Creating ComplianceAnalyzer with default detectors")
+    return create_default_analyzer()
 
-    logger.info("Initializing BiasAnalyzer with wordlists from: %s", wordlists_dir)
 
-    # Initialize all detectors with specific wordlist paths
-    detectors = [
-        GenderBiasDetector(wordlist_path=wordlists_dir / "gender_coded.json"),
-        AgeBiasDetector(wordlist_path=wordlists_dir / "age_coded.json"),
-        AbilityBiasDetector(wordlist_path=wordlists_dir / "ability_coded.json"),
-    ]
+@lru_cache(maxsize=1)
+def get_file_parser() -> FileParser:
+    """Create and cache FileParser instance.
 
-    analyzer = BiasAnalyzer(detectors=detectors)
+    Uses lru_cache to ensure single instance across requests.
 
-    logger.info(
-        "BiasAnalyzer ready with %d detectors: %s",
-        len(detectors),
-        [d.detector_type for d in detectors],
-    )
-
-    return analyzer
+    Returns:
+        Configured FileParser for .txt, .pdf, .docx files.
+    """
+    logger.info("Creating FileParser instance")
+    return FileParser()

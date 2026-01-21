@@ -1,13 +1,4 @@
-# Bias detector implementations
-from .ability import AbilityBiasDetector
-from .age import AgeBiasDetector
-from .base import BaseBiasDetector, BiasDetector
-from .gender import GenderBiasDetector
+# ComplianceGuard AI detector implementations
+# Detectors will be implemented in subsequent TDD cycles
 
-__all__ = [
-    "BiasDetector",
-    "BaseBiasDetector",
-    "GenderBiasDetector",
-    "AgeBiasDetector",
-    "AbilityBiasDetector",
-]
+__all__: list[str] = []

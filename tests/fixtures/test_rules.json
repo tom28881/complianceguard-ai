@@ -1,0 +1,61 @@
+{
+  "category": "test_category",
+  "version": "1.0.0",
+  "rules": [
+    {
+      "id": "test_001",
+      "name": "Missing Required Disclosure",
+      "description": "Test absence rule",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "artificial intelligence",
+        "AI system",
+        "automated decision"
+      ],
+      "required_phrases": [
+        "human review",
+        "manual review",
+        "appeal"
+      ],
+      "suggestion": "Add disclosure about human review option."
+    },
+    {
+      "id": "test_002",
+      "name": "Problematic Language Found",
+      "description": "Test presence rule",
+      "severity": "medium",
+      "type": "presence",
+      "patterns": [
+        "we may share your data without notice",
+        "unlimited access to your information",
+        "irrevocable consent"
+      ],
+      "suggestion": "Remove or rephrase this problematic language."
+    },
+    {
+      "id": "test_003",
+      "name": "Missing Required Section",
+      "description": "Test structure rule",
+      "severity": "critical",
+      "type": "structure",
+      "required_sections": [
+        "Data Collection",
+        "Data Usage",
+        "Contact Information"
+      ],
+      "suggestion": "Add the missing required sections."
+    },
+    {
+      "id": "test_004",
+      "name": "Low Severity Issue",
+      "description": "Test low severity",
+      "severity": "low",
+      "type": "presence",
+      "patterns": [
+        "minor issue pattern"
+      ],
+      "suggestion": "Consider improving this."
+    }
+  ]
+}

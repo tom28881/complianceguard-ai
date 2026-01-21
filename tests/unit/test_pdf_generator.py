@@ -1,369 +1,535 @@
-"""Unit tests for PDF report generator."""
+"""Unit tests for PDF report generator - ComplianceGuard AI.
+
+Tests written FIRST following TDD methodology.
+"""
 
 import io
+from datetime import UTC, datetime
 
 import pytest
+from pypdf import PdfReader
 
-from src.adapters.reports.pdf_generator import PDFReportGenerator
-from src.core.models import (
-    AnalysisResult,
-    BiasFlag,
-    BiasSeverity,
-    BiasType,
-    DetectorResult,
-)
+from src.adapters.reports.pdf_generator import PDFGenerator, generate_pdf_report
+from src.core.models import AnalysisResult, ComplianceIssue, DocumentType, Severity
 
 
-@pytest.fixture
-def sample_analysis_result() -> AnalysisResult:
-    """Create a sample analysis result for testing."""
-    return AnalysisResult(
-        text_hash="abc123def456",
-        overall_score=72,
-        detector_results=[
-            DetectorResult(
-                detector_type="gender",
-                flags=[
-                    BiasFlag(
-                        bias_type=BiasType.GENDER,
-                        severity=BiasSeverity.MEDIUM,
-                        phrase="rockstar",
-                        position=(25, 33),
-                        explanation="Masculine-coded term that may discourage female applicants",
-                        suggestion="skilled developer",
-                    ),
-                    BiasFlag(
-                        bias_type=BiasType.GENDER,
-                        severity=BiasSeverity.LOW,
-                        phrase="ninja",
-                        position=(50, 55),
-                        explanation="Masculine-coded term",
-                        suggestion="expert",
-                    ),
-                ],
-                confidence=0.95,
-            ),
-            DetectorResult(
-                detector_type="age",
-                flags=[
-                    BiasFlag(
-                        bias_type=BiasType.AGE,
-                        severity=BiasSeverity.HIGH,
-                        phrase="digital native",
-                        position=(100, 114),
-                        explanation="Age-discriminatory term targeting younger applicants",
-                        suggestion="tech-savvy",
-                    ),
-                ],
-                confidence=0.90,
-            ),
-        ],
-        summary="3 bias indicators detected",
-        timestamp="2026-01-21T10:30:00Z",
-    )
+def extract_pdf_text(pdf_buffer: io.BytesIO) -> str:
+    """Extract text content from a PDF buffer for testing."""
+    pdf_buffer.seek(0)
+    reader = PdfReader(pdf_buffer)
+    text_parts = []
+    for page in reader.pages:
+        text_parts.append(page.extract_text() or "")
+    return " ".join(text_parts)
 
 
-@pytest.fixture
-def clean_analysis_result() -> AnalysisResult:
-    """Create an analysis result with no bias detected."""
-    return AnalysisResult(
-        text_hash="clean123hash",
-        overall_score=100,
-        detector_results=[
-            DetectorResult(detector_type="gender", flags=[], confidence=1.0),
-            DetectorResult(detector_type="age", flags=[], confidence=1.0),
-            DetectorResult(detector_type="ability", flags=[], confidence=1.0),
-        ],
-        summary="No bias indicators detected",
-        timestamp="2026-01-21T11:00:00Z",
-    )
+class TestPDFGeneratorInstantiation:
+    """Tests for PDFGenerator class instantiation."""
+
+    def test_pdf_generator_can_be_instantiated(self) -> None:
+        """PDFGenerator can be created with no arguments."""
+        generator = PDFGenerator()
+        assert generator is not None
+
+    def test_pdf_generator_has_company_name_attribute(self) -> None:
+        """PDFGenerator has a configurable company name."""
+        generator = PDFGenerator(company_name="TestCorp")
+        assert generator.company_name == "TestCorp"
+
+    def test_pdf_generator_default_company_name(self) -> None:
+        """PDFGenerator uses default company name if not provided."""
+        generator = PDFGenerator()
+        assert generator.company_name == "ComplianceGuard AI"
 
 
-@pytest.fixture
-def pdf_generator() -> PDFReportGenerator:
-    """Create a PDF generator instance."""
-    return PDFReportGenerator()
+class TestPDFGeneratorGenerate:
+    """Tests for PDFGenerator.generate() method."""
 
+    @pytest.fixture
+    def sample_result_clean(self) -> AnalysisResult:
+        """Clean analysis result with no issues (grade A)."""
+        return AnalysisResult(
+            score=100,
+            grade="A",
+            issues=[],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
+            document_type=DocumentType.PRIVACY_POLICY,
+        )
 
-class TestPDFReportGenerator:
-    """Tests for PDFReportGenerator class."""
+    @pytest.fixture
+    def sample_result_with_issues(self) -> AnalysisResult:
+        """Analysis result with multiple issues of different severities."""
+        return AnalysisResult(
+            score=45,
+            grade="F",
+            issues=[
+                ComplianceIssue(
+                    category="ai_disclosure",
+                    severity=Severity.CRITICAL,
+                    issue="No Human Review Option",
+                    text_match="automated decision",
+                    line_number=15,
+                    suggestion="Add human review option per GDPR Art. 22",
+                ),
+                ComplianceIssue(
+                    category="data_consent",
+                    severity=Severity.HIGH,
+                    issue="Missing Explicit Consent Language",
+                    text_match=None,
+                    line_number=None,
+                    suggestion="Add explicit consent language",
+                ),
+                ComplianceIssue(
+                    category="privacy_policy",
+                    severity=Severity.MEDIUM,
+                    issue="No DPO Contact Information",
+                    text_match=None,
+                    line_number=42,
+                    suggestion="Add Data Protection Officer contact",
+                ),
+                ComplianceIssue(
+                    category="cookie_compliance",
+                    severity=Severity.LOW,
+                    issue="No Cookie Duration Disclosure",
+                    text_match=None,
+                    line_number=None,
+                    suggestion="Specify cookie expiration periods",
+                ),
+            ],
+            summary={"critical": 1, "high": 1, "medium": 1, "low": 1},
+            document_type=DocumentType.PRIVACY_POLICY,
+        )
 
-    def test_generator_has_generate_method(
-        self, pdf_generator: PDFReportGenerator
+    def test_generate_returns_bytes_io(
+        self, sample_result_clean: AnalysisResult
     ) -> None:
-        """Generator should have a generate method."""
-        assert hasattr(pdf_generator, "generate")
-        assert callable(pdf_generator.generate)
-
-    def test_generate_returns_bytes(
-        self,
-        pdf_generator: PDFReportGenerator,
-        sample_analysis_result: AnalysisResult,
-    ) -> None:
-        """Generate should return PDF as bytes."""
-        result = pdf_generator.generate(sample_analysis_result)
-        assert isinstance(result, bytes)
+        """generate() returns a BytesIO object."""
+        generator = PDFGenerator()
+        result = generator.generate(sample_result_clean)
+        assert isinstance(result, io.BytesIO)
 
     def test_generate_returns_valid_pdf(
-        self,
-        pdf_generator: PDFReportGenerator,
-        sample_analysis_result: AnalysisResult,
+        self, sample_result_clean: AnalysisResult
     ) -> None:
-        """Generated PDF should start with PDF magic bytes."""
-        result = pdf_generator.generate(sample_analysis_result)
-        # PDF files start with %PDF-
-        assert result.startswith(b"%PDF-")
+        """generate() returns valid PDF content (starts with %PDF)."""
+        generator = PDFGenerator()
+        result = generator.generate(sample_result_clean)
+        result.seek(0)
+        header = result.read(4)
+        assert header == b"%PDF"
 
-    def test_generate_pdf_is_not_empty(
-        self,
-        pdf_generator: PDFReportGenerator,
-        sample_analysis_result: AnalysisResult,
+    def test_generate_pdf_has_content(
+        self, sample_result_clean: AnalysisResult
     ) -> None:
-        """Generated PDF should have substantial content."""
-        result = pdf_generator.generate(sample_analysis_result)
-        # A proper PDF with content should be at least 1KB
-        assert len(result) > 1000
+        """generate() returns PDF with substantial content."""
+        generator = PDFGenerator()
+        result = generator.generate(sample_result_clean)
+        result.seek(0)
+        content = result.read()
+        # PDF should have reasonable size (at least 1KB)
+        assert len(content) > 1024
 
-    def test_generate_with_no_bias(
+    def test_generate_with_issues_produces_larger_pdf(
         self,
-        pdf_generator: PDFReportGenerator,
-        clean_analysis_result: AnalysisResult,
+        sample_result_clean: AnalysisResult,
+        sample_result_with_issues: AnalysisResult,
     ) -> None:
-        """Generator should handle analysis with no bias flags."""
-        result = pdf_generator.generate(clean_analysis_result)
-        assert isinstance(result, bytes)
-        assert result.startswith(b"%PDF-")
+        """PDF with issues should be larger than clean PDF."""
+        generator = PDFGenerator()
+        clean_pdf = generator.generate(sample_result_clean)
+        issues_pdf = generator.generate(sample_result_with_issues)
 
-    def test_generate_to_buffer(
-        self,
-        pdf_generator: PDFReportGenerator,
-        sample_analysis_result: AnalysisResult,
+        clean_pdf.seek(0)
+        issues_pdf.seek(0)
+
+        # More issues = more content = larger PDF
+        assert len(issues_pdf.read()) > len(clean_pdf.read())
+
+    def test_generate_includes_score_in_pdf(
+        self, sample_result_with_issues: AnalysisResult
     ) -> None:
-        """Generator should support writing to a buffer."""
-        buffer = io.BytesIO()
-        pdf_generator.generate_to_buffer(sample_analysis_result, buffer)
-        buffer.seek(0)
-        content = buffer.read()
-        assert content.startswith(b"%PDF-")
+        """PDF content includes the compliance score."""
+        generator = PDFGenerator()
+        result = generator.generate(sample_result_with_issues)
+        text = extract_pdf_text(result)
+        # Score 45 should appear in the PDF
+        assert "45" in text
 
-    def test_pdf_has_substantial_size_with_content(
-        self,
-        pdf_generator: PDFReportGenerator,
-        sample_analysis_result: AnalysisResult,
+    def test_generate_includes_grade_in_pdf(
+        self, sample_result_with_issues: AnalysisResult
     ) -> None:
-        """PDF with bias flags should be larger than minimal PDF."""
-        result = pdf_generator.generate(sample_analysis_result)
-        # A PDF with tables and content should be several KB
-        assert len(result) > 2000
+        """PDF content includes the compliance grade."""
+        generator = PDFGenerator()
+        result = generator.generate(sample_result_with_issues)
+        text = extract_pdf_text(result)
+        # Grade F should appear in the PDF
+        assert "Grade" in text or "grade" in text
 
-    def test_pdf_generator_processes_all_flags(
-        self,
-        pdf_generator: PDFReportGenerator,
-        sample_analysis_result: AnalysisResult,
+    def test_generate_includes_document_type(
+        self, sample_result_clean: AnalysisResult
     ) -> None:
-        """Generator should process all bias flags from result."""
-        # Verify the generator collects flags correctly
-        all_flags = pdf_generator._collect_all_flags(sample_analysis_result)
-        assert len(all_flags) == 3  # 2 gender + 1 age flags
-        # Verify sorting by severity (HIGH first)
-        assert all_flags[0].severity == BiasSeverity.HIGH
-        assert all_flags[0].phrase == "digital native"
+        """PDF content includes the document type."""
+        generator = PDFGenerator()
+        result = generator.generate(sample_result_clean)
+        text = extract_pdf_text(result)
+        # privacy_policy or Privacy Policy should appear
+        assert "privacy" in text.lower() or "Privacy" in text
 
-    def test_pdf_different_for_different_inputs(
-        self,
-        pdf_generator: PDFReportGenerator,
-        sample_analysis_result: AnalysisResult,
-        clean_analysis_result: AnalysisResult,
-    ) -> None:
-        """Different analysis results should produce different PDFs."""
-        result1 = pdf_generator.generate(sample_analysis_result)
-        result2 = pdf_generator.generate(clean_analysis_result)
-        assert result1 != result2
-
-    def test_generator_accepts_custom_title(self) -> None:
-        """Generator should accept custom report title."""
-        generator = PDFReportGenerator(title="Custom Report Title")
-        assert generator.title == "Custom Report Title"
-
-    def test_default_title(self, pdf_generator: PDFReportGenerator) -> None:
-        """Generator should have a default title."""
-        assert pdf_generator.title == "FairHire AI Bias Analysis Report"
-
-
-class TestPDFReportGeneratorEdgeCases:
-    """Edge case tests for PDFReportGenerator."""
-
-    def test_empty_detector_results(self, pdf_generator: PDFReportGenerator) -> None:
-        """Generator should handle empty detector results list."""
+    def test_generate_handles_no_document_type(self) -> None:
+        """PDF generation works when document_type is None."""
         result = AnalysisResult(
-            text_hash="empty123",
-            overall_score=100,
-            detector_results=[],
-            summary="No analysis performed",
-            timestamp="2026-01-21T12:00:00Z",
+            score=85,
+            grade="B",
+            issues=[],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
+            document_type=None,
         )
-        pdf_bytes = pdf_generator.generate(result)
-        assert pdf_bytes.startswith(b"%PDF-")
+        generator = PDFGenerator()
+        pdf = generator.generate(result)
+        pdf.seek(0)
+        assert pdf.read(4) == b"%PDF"
 
-    def test_long_phrase_truncation(self, pdf_generator: PDFReportGenerator) -> None:
-        """Generator should handle very long phrases."""
-        long_phrase = "x" * 500
-        result = AnalysisResult(
-            text_hash="long123",
-            overall_score=50,
-            detector_results=[
-                DetectorResult(
-                    detector_type="gender",
-                    flags=[
-                        BiasFlag(
-                            bias_type=BiasType.GENDER,
-                            severity=BiasSeverity.LOW,
-                            phrase=long_phrase,
-                            position=(0, 500),
-                            explanation="Test long phrase",
-                            suggestion=None,
-                        ),
-                    ],
-                    confidence=0.8,
+
+class TestPDFGeneratorContent:
+    """Tests for PDF content structure and sections."""
+
+    @pytest.fixture
+    def generator(self) -> PDFGenerator:
+        """Create PDFGenerator instance."""
+        return PDFGenerator()
+
+    @pytest.fixture
+    def sample_result(self) -> AnalysisResult:
+        """Sample result with issues for content testing."""
+        return AnalysisResult(
+            score=65,
+            grade="D",
+            issues=[
+                ComplianceIssue(
+                    category="gdpr",
+                    severity=Severity.CRITICAL,
+                    issue="No Lawful Basis Documented",
+                    text_match="we process your data",
+                    line_number=10,
+                    suggestion="Document lawful basis under GDPR Article 6",
+                ),
+                ComplianceIssue(
+                    category="ai_disclosure",
+                    severity=Severity.HIGH,
+                    issue="Missing AI Usage Disclosure",
+                    text_match=None,
+                    line_number=None,
+                    suggestion="Add AI usage disclosure statement",
                 ),
             ],
-            summary="1 bias indicator detected",
-            timestamp="2026-01-21T12:00:00Z",
+            summary={"critical": 1, "high": 1, "medium": 0, "low": 0},
+            document_type=DocumentType.TERMS_OF_SERVICE,
         )
-        pdf_bytes = pdf_generator.generate(result)
-        assert pdf_bytes.startswith(b"%PDF-")
 
-    def test_special_characters_in_content(
-        self, pdf_generator: PDFReportGenerator
+    def test_pdf_contains_title(
+        self, generator: PDFGenerator, sample_result: AnalysisResult
     ) -> None:
-        """Generator should handle special characters."""
+        """PDF contains compliance report title."""
+        pdf = generator.generate(sample_result)
+        text = extract_pdf_text(pdf)
+        assert "Compliance" in text or "Report" in text
+
+    def test_pdf_contains_company_name(self, sample_result: AnalysisResult) -> None:
+        """PDF contains the configured company name."""
+        generator = PDFGenerator(company_name="AcmeCorp")
+        pdf = generator.generate(sample_result)
+        text = extract_pdf_text(pdf)
+        assert "AcmeCorp" in text
+
+    def test_pdf_contains_issue_categories(
+        self, generator: PDFGenerator, sample_result: AnalysisResult
+    ) -> None:
+        """PDF contains issue category names."""
+        pdf = generator.generate(sample_result)
+        text = extract_pdf_text(pdf)
+        # Should contain category references
+        assert "gdpr" in text.lower() or "GDPR" in text or "Gdpr" in text
+
+    def test_pdf_contains_severity_levels(
+        self, generator: PDFGenerator, sample_result: AnalysisResult
+    ) -> None:
+        """PDF contains severity level indicators."""
+        pdf = generator.generate(sample_result)
+        text = extract_pdf_text(pdf)
+        # Should contain severity references
+        assert "critical" in text.lower() or "CRITICAL" in text
+
+    def test_pdf_contains_suggestions(
+        self, generator: PDFGenerator, sample_result: AnalysisResult
+    ) -> None:
+        """PDF contains remediation suggestions."""
+        pdf = generator.generate(sample_result)
+        text = extract_pdf_text(pdf)
+        # Should contain suggestion text
+        assert "Article 6" in text or "disclosure" in text.lower()
+
+
+class TestPDFGeneratorSummarySection:
+    """Tests for executive summary section in PDF."""
+
+    @pytest.fixture
+    def generator(self) -> PDFGenerator:
+        """Create PDFGenerator instance."""
+        return PDFGenerator()
+
+    def test_pdf_contains_summary_counts(self, generator: PDFGenerator) -> None:
+        """PDF contains summary counts by severity."""
         result = AnalysisResult(
-            text_hash="special123",
-            overall_score=80,
-            detector_results=[
-                DetectorResult(
-                    detector_type="ability",
-                    flags=[
-                        BiasFlag(
-                            bias_type=BiasType.ABILITY,
-                            severity=BiasSeverity.MEDIUM,
-                            phrase="<script>alert('xss')</script>",
-                            position=(0, 30),
-                            explanation="Test with special chars: <>&\"'",
-                            suggestion="Use safe text",
-                        ),
-                    ],
-                    confidence=0.85,
+            score=50,
+            grade="F",
+            issues=[
+                ComplianceIssue(
+                    category="test",
+                    severity=Severity.CRITICAL,
+                    issue="Test Issue 1",
+                    suggestion="Fix it",
+                ),
+                ComplianceIssue(
+                    category="test",
+                    severity=Severity.CRITICAL,
+                    issue="Test Issue 2",
+                    suggestion="Fix it",
+                ),
+                ComplianceIssue(
+                    category="test",
+                    severity=Severity.HIGH,
+                    issue="Test Issue 3",
+                    suggestion="Fix it",
                 ),
             ],
-            summary="Contains special chars: <>&",
-            timestamp="2026-01-21T12:00:00Z",
+            summary={"critical": 2, "high": 1, "medium": 0, "low": 0},
+            document_type=None,
         )
-        pdf_bytes = pdf_generator.generate(result)
-        assert pdf_bytes.startswith(b"%PDF-")
+        pdf = generator.generate(result)
+        text = extract_pdf_text(pdf)
+        # Summary section should exist
+        assert "Summary" in text or "Issues" in text
 
-    def test_unicode_characters(self, pdf_generator: PDFReportGenerator) -> None:
-        """Generator should handle unicode characters."""
+
+class TestPDFGeneratorGradeColors:
+    """Tests for grade-based color coding in PDF."""
+
+    @pytest.fixture
+    def generator(self) -> PDFGenerator:
+        """Create PDFGenerator instance."""
+        return PDFGenerator()
+
+    @pytest.mark.parametrize(
+        "grade,expected_indicator",
+        [
+            ("A", "A"),
+            ("B", "B"),
+            ("C", "C"),
+            ("D", "D"),
+            ("F", "F"),
+        ],
+    )
+    def test_pdf_contains_grade_indicator(
+        self, generator: PDFGenerator, grade: str, expected_indicator: str
+    ) -> None:
+        """PDF contains appropriate grade indicator."""
         result = AnalysisResult(
-            text_hash="unicode123",
-            overall_score=90,
-            detector_results=[
-                DetectorResult(
-                    detector_type="gender",
-                    flags=[
-                        BiasFlag(
-                            bias_type=BiasType.GENDER,
-                            severity=BiasSeverity.LOW,
-                            phrase="développeur",
-                            position=(0, 11),
-                            explanation="Test unicode: café, naïve, résumé",
-                            suggestion="developer",
-                        ),
-                    ],
-                    confidence=0.75,
+            score=95 if grade == "A" else 85 if grade == "B" else 75 if grade == "C" else 65 if grade == "D" else 45,
+            grade=grade,  # type: ignore[arg-type]
+            issues=[],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
+            document_type=None,
+        )
+        pdf = generator.generate(result)
+        text = extract_pdf_text(pdf)
+        assert expected_indicator in text
+
+
+class TestPDFGeneratorEdgeCases:
+    """Tests for edge cases and error handling."""
+
+    @pytest.fixture
+    def generator(self) -> PDFGenerator:
+        """Create PDFGenerator instance."""
+        return PDFGenerator()
+
+    def test_generate_empty_issues_list(self, generator: PDFGenerator) -> None:
+        """PDF generation works with empty issues list."""
+        result = AnalysisResult(
+            score=100,
+            grade="A",
+            issues=[],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
+            document_type=None,
+        )
+        pdf = generator.generate(result)
+        pdf.seek(0)
+        assert pdf.read(4) == b"%PDF"
+
+    def test_generate_many_issues(self, generator: PDFGenerator) -> None:
+        """PDF generation works with many issues (multi-page)."""
+        issues = [
+            ComplianceIssue(
+                category=f"category_{i}",
+                severity=Severity.MEDIUM,
+                issue=f"Issue number {i} with a moderately long description",
+                text_match=f"sample text match {i}",
+                line_number=i + 1,
+                suggestion=f"Suggestion for fixing issue {i} with detailed instructions",
+            )
+            for i in range(50)
+        ]
+        result = AnalysisResult(
+            score=10,
+            grade="F",
+            issues=issues,
+            summary={"critical": 0, "high": 0, "medium": 50, "low": 0},
+            document_type=DocumentType.CONTRACT,
+        )
+        pdf = generator.generate(result)
+        pdf.seek(0)
+        content = pdf.read()
+        # PDF should be generated successfully and be reasonably large
+        assert content[:4] == b"%PDF"
+        assert len(content) > 5000
+
+    def test_generate_with_unicode_in_issues(self, generator: PDFGenerator) -> None:
+        """PDF generation handles unicode characters in issues."""
+        result = AnalysisResult(
+            score=70,
+            grade="C",
+            issues=[
+                ComplianceIssue(
+                    category="test",
+                    severity=Severity.HIGH,
+                    issue="Problém s českou diakritikou: ěščřžýáíé",
+                    text_match="text s háčky: ů ú ý",
+                    line_number=1,
+                    suggestion="Opravte: použijte správné znaky",
                 ),
             ],
-            summary="Unicode test: 日本語, 中文, emoji 🎉",
-            timestamp="2026-01-21T12:00:00Z",
+            summary={"critical": 0, "high": 1, "medium": 0, "low": 0},
+            document_type=None,
         )
-        pdf_bytes = pdf_generator.generate(result)
-        assert pdf_bytes.startswith(b"%PDF-")
+        pdf = generator.generate(result)
+        pdf.seek(0)
+        # PDF should be generated without raising an exception
+        assert pdf.read(4) == b"%PDF"
 
-
-class TestPDFReportGeneratorSeverityColors:
-    """Tests for severity color coding in PDF."""
-
-    def test_severity_color_mapping_high(
-        self, pdf_generator: PDFReportGenerator
-    ) -> None:
-        """High severity should map to red color."""
-        color = pdf_generator.SEVERITY_COLORS[BiasSeverity.HIGH]
-        # Red color should have high red component
-        assert color.red > 0.7
-        assert color.green < 0.5
-
-    def test_severity_color_mapping_medium(
-        self, pdf_generator: PDFReportGenerator
-    ) -> None:
-        """Medium severity should map to orange color."""
-        color = pdf_generator.SEVERITY_COLORS[BiasSeverity.MEDIUM]
-        # Orange has high red, medium green
-        assert color.red > 0.7
-        assert color.green > 0.3
-
-    def test_severity_color_mapping_low(
-        self, pdf_generator: PDFReportGenerator
-    ) -> None:
-        """Low severity should map to yellow color."""
-        color = pdf_generator.SEVERITY_COLORS[BiasSeverity.LOW]
-        # Yellow has high red and green
-        assert color.red > 0.7
-        assert color.green > 0.7
-
-    def test_score_color_excellent(self, pdf_generator: PDFReportGenerator) -> None:
-        """Excellent score (80+) should be green."""
-        color = pdf_generator._get_score_color(85)
-        assert color == pdf_generator.SCORE_COLORS["excellent"]
-
-    def test_score_color_good(self, pdf_generator: PDFReportGenerator) -> None:
-        """Good score (60-79) should be light green."""
-        color = pdf_generator._get_score_color(70)
-        assert color == pdf_generator.SCORE_COLORS["good"]
-
-    def test_score_color_fair(self, pdf_generator: PDFReportGenerator) -> None:
-        """Fair score (40-59) should be orange."""
-        color = pdf_generator._get_score_color(50)
-        assert color == pdf_generator.SCORE_COLORS["fair"]
-
-    def test_score_color_poor(self, pdf_generator: PDFReportGenerator) -> None:
-        """Poor score (0-39) should be red."""
-        color = pdf_generator._get_score_color(25)
-        assert color == pdf_generator.SCORE_COLORS["poor"]
-
-    def test_score_color_coding_produces_different_pdfs(
-        self, pdf_generator: PDFReportGenerator
-    ) -> None:
-        """Score color coding should produce different PDFs."""
-        low_score_result = AnalysisResult(
-            text_hash="low123",
-            overall_score=25,
-            detector_results=[],
-            summary="Many issues",
-            timestamp="2026-01-21T12:00:00Z",
+    def test_generate_with_long_text_match(self, generator: PDFGenerator) -> None:
+        """PDF generation handles very long text matches."""
+        long_text = "A" * 1000
+        result = AnalysisResult(
+            score=80,
+            grade="B",
+            issues=[
+                ComplianceIssue(
+                    category="test",
+                    severity=Severity.LOW,
+                    issue="Long text match issue",
+                    text_match=long_text,
+                    line_number=1,
+                    suggestion="Truncate or handle long text",
+                ),
+            ],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 1},
+            document_type=None,
         )
-        high_score_result = AnalysisResult(
-            text_hash="high123",
-            overall_score=95,
-            detector_results=[],
-            summary="Few issues",
-            timestamp="2026-01-21T12:00:00Z",
+        pdf = generator.generate(result)
+        pdf.seek(0)
+        assert pdf.read(4) == b"%PDF"
+
+    def test_generate_with_special_characters(self, generator: PDFGenerator) -> None:
+        """PDF generation handles special characters."""
+        result = AnalysisResult(
+            score=90,
+            grade="A",
+            issues=[
+                ComplianceIssue(
+                    category="test",
+                    severity=Severity.LOW,
+                    issue="Special chars: <>&\"'[]{}|\\",
+                    text_match="<script>alert('xss')</script>",
+                    line_number=1,
+                    suggestion="Use proper escaping & encoding",
+                ),
+            ],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 1},
+            document_type=None,
         )
+        pdf = generator.generate(result)
+        pdf.seek(0)
+        assert pdf.read(4) == b"%PDF"
 
-        low_pdf = pdf_generator.generate(low_score_result)
-        high_pdf = pdf_generator.generate(high_score_result)
 
-        # Both should be valid PDFs
-        assert low_pdf.startswith(b"%PDF-")
-        assert high_pdf.startswith(b"%PDF-")
-        # They should be different (different scores rendered)
-        assert low_pdf != high_pdf
+class TestPDFGeneratorTimestamp:
+    """Tests for timestamp in PDF reports."""
+
+    @pytest.fixture
+    def generator(self) -> PDFGenerator:
+        """Create PDFGenerator instance."""
+        return PDFGenerator()
+
+    def test_pdf_contains_generation_date(self, generator: PDFGenerator) -> None:
+        """PDF contains the generation date."""
+        result = AnalysisResult(
+            score=100,
+            grade="A",
+            issues=[],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
+            document_type=None,
+        )
+        pdf = generator.generate(result)
+        text = extract_pdf_text(pdf)
+        # Should contain date-related text (year at minimum)
+        current_year = str(datetime.now(tz=UTC).year)
+        assert current_year in text or "Date" in text or "Generated" in text
+
+
+class TestGeneratePDFReportFunction:
+    """Tests for the generate_pdf_report convenience function."""
+
+    def test_function_returns_bytes_io(self) -> None:
+        """generate_pdf_report returns BytesIO object."""
+        result = AnalysisResult(
+            score=100,
+            grade="A",
+            issues=[],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
+            document_type=None,
+        )
+        pdf = generate_pdf_report(result)
+        assert isinstance(pdf, io.BytesIO)
+
+    def test_function_accepts_custom_company_name(self) -> None:
+        """generate_pdf_report accepts company_name parameter."""
+        result = AnalysisResult(
+            score=100,
+            grade="A",
+            issues=[],
+            summary={"critical": 0, "high": 0, "medium": 0, "low": 0},
+            document_type=None,
+        )
+        pdf = generate_pdf_report(result, company_name="CustomCorp")
+        text = extract_pdf_text(pdf)
+        assert "CustomCorp" in text
+
+    def test_function_produces_valid_pdf(self) -> None:
+        """generate_pdf_report produces valid PDF."""
+        result = AnalysisResult(
+            score=75,
+            grade="C",
+            issues=[
+                ComplianceIssue(
+                    category="test",
+                    severity=Severity.MEDIUM,
+                    issue="Test issue",
+                    suggestion="Test suggestion",
+                ),
+            ],
+            summary={"critical": 0, "high": 0, "medium": 1, "low": 0},
+            document_type=DocumentType.EMAIL,
+        )
+        pdf = generate_pdf_report(result)
+        pdf.seek(0)
+        assert pdf.read(4) == b"%PDF"

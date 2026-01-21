@@ -1,4 +1,4 @@
-"""FastAPI application factory for FairHire AI."""
+"""FastAPI application factory for ComplianceGuard AI."""
 
 import logging
 from collections.abc import Callable
@@ -26,10 +26,10 @@ def create_app() -> FastAPI:
     settings = get_settings()
 
     app = FastAPI(
-        title="FairHire AI",
+        title="ComplianceGuard AI",
         description=(
-            "AI-powered bias detection for job descriptions. "
-            "Analyzes text for gender, age, and ability bias."
+            "AI-powered compliance scanner for business documents. "
+            "Analyzes text for GDPR, AI Act, and privacy compliance issues."
         ),
         version="1.0.0",
         docs_url="/docs",
@@ -59,7 +59,7 @@ def create_app() -> FastAPI:
             return FileResponse(STATIC_DIR / "index.html")
 
     logger.info(
-        "FairHire AI API initialized (host=%s, port=%d)",
+        "ComplianceGuard AI API initialized (host=%s, port=%d)",
         settings.api_host,
         settings.api_port,
     )

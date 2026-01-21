@@ -1,0 +1,191 @@
+{
+  "category": "ai_disclosure",
+  "version": "1.0.0",
+  "description": "Rules for detecting AI/automated decision-making disclosure compliance issues",
+  "rules": [
+    {
+      "id": "ai_001",
+      "name": "Missing AI Usage Disclosure",
+      "description": "Document mentions AI/automated systems but does not clearly disclose their use",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "artificial intelligence",
+        "AI system",
+        "AI-powered",
+        "automated decision",
+        "machine learning",
+        "algorithmic",
+        "neural network",
+        "deep learning",
+        "predictive model",
+        "automated processing"
+      ],
+      "required_phrases": [
+        "uses artificial intelligence",
+        "employs automated",
+        "AI-assisted",
+        "algorithmic processing",
+        "automated decision-making",
+        "AI is used",
+        "machine learning is used",
+        "powered by AI"
+      ],
+      "suggestion": "Add clear disclosure: 'This [service/process] uses artificial intelligence to [purpose]. You have the right to understand how automated decisions affect you.'"
+    },
+    {
+      "id": "ai_002",
+      "name": "No Human Review Option for AI Decisions",
+      "description": "AI decision-making should offer human review option per GDPR Article 22",
+      "severity": "critical",
+      "type": "absence",
+      "context_patterns": [
+        "automated decision",
+        "AI determines",
+        "algorithm decides",
+        "automatically approved",
+        "automatically rejected",
+        "automated scoring",
+        "AI-based evaluation",
+        "algorithmic assessment"
+      ],
+      "required_phrases": [
+        "human review",
+        "manual review",
+        "human oversight",
+        "appeal",
+        "contest the decision",
+        "request human intervention",
+        "human decision-maker",
+        "opt out of automated"
+      ],
+      "suggestion": "Add: 'You may request human review of any automated decision by contacting [contact method]. This is your right under GDPR Article 22.'"
+    },
+    {
+      "id": "ai_003",
+      "name": "No Explanation of AI Logic",
+      "description": "AI systems should explain how decisions are made",
+      "severity": "medium",
+      "type": "absence",
+      "context_patterns": [
+        "AI system",
+        "automated decision",
+        "algorithm",
+        "machine learning model",
+        "predictive analytics"
+      ],
+      "required_phrases": [
+        "how the decision is made",
+        "factors considered",
+        "decision criteria",
+        "how the algorithm works",
+        "logic involved",
+        "methodology",
+        "based on the following factors"
+      ],
+      "suggestion": "Explain how AI decisions are made: 'The automated system considers factors such as [list factors] to make decisions about [purpose].'"
+    },
+    {
+      "id": "ai_004",
+      "name": "Deceptive AI Transparency Claims",
+      "description": "Document claims full transparency but uses vague language",
+      "severity": "high",
+      "type": "presence",
+      "patterns": [
+        "fully transparent AI",
+        "completely transparent algorithm",
+        "100% fair AI",
+        "unbiased AI system",
+        "perfect accuracy",
+        "always accurate",
+        "never makes mistakes"
+      ],
+      "suggestion": "Avoid absolute claims about AI. Instead, describe the actual accuracy, limitations, and potential for errors in your AI system."
+    },
+    {
+      "id": "ai_005",
+      "name": "Hidden Automated Profiling",
+      "description": "Profiling activities should be disclosed",
+      "severity": "critical",
+      "type": "absence",
+      "context_patterns": [
+        "profiling",
+        "user profile",
+        "behavioral analysis",
+        "track your behavior",
+        "analyze your preferences",
+        "personalization"
+      ],
+      "required_phrases": [
+        "we profile",
+        "profiling is used",
+        "automated profiling",
+        "create a profile",
+        "your profile includes",
+        "profiling activities"
+      ],
+      "suggestion": "Disclose profiling: 'We create profiles about you based on [data sources] for [purposes]. You can request access to your profile or object to profiling.'"
+    },
+    {
+      "id": "ai_006",
+      "name": "No AI Data Sources Disclosure",
+      "description": "Should disclose what data AI systems use for decisions",
+      "severity": "medium",
+      "type": "absence",
+      "context_patterns": [
+        "AI analyzes",
+        "algorithm processes",
+        "automated analysis",
+        "machine learning uses"
+      ],
+      "required_phrases": [
+        "data sources",
+        "information used",
+        "data inputs",
+        "based on your",
+        "uses the following data",
+        "analyzes your"
+      ],
+      "suggestion": "Specify AI data sources: 'Our AI system uses the following data for analysis: [list data types]. This data is obtained from [sources].'"
+    },
+    {
+      "id": "ai_007",
+      "name": "Unlimited AI Decision Scope",
+      "description": "Problematic language suggesting AI has unlimited authority",
+      "severity": "high",
+      "type": "presence",
+      "patterns": [
+        "AI has final say",
+        "algorithm's decision is final",
+        "no appeal possible",
+        "automated decision cannot be changed",
+        "binding automated decision",
+        "AI decision is irreversible"
+      ],
+      "suggestion": "Remove language that makes AI decisions final. Users have the right to human review under GDPR Article 22."
+    },
+    {
+      "id": "ai_008",
+      "name": "Missing AI Impact Assessment Reference",
+      "description": "High-risk AI should reference impact assessments per AI Act",
+      "severity": "low",
+      "type": "absence",
+      "context_patterns": [
+        "high-risk AI",
+        "employment decision",
+        "credit scoring",
+        "loan decision",
+        "insurance assessment",
+        "biometric identification"
+      ],
+      "required_phrases": [
+        "impact assessment",
+        "risk assessment",
+        "evaluated for risks",
+        "compliance assessment",
+        "AI Act compliance"
+      ],
+      "suggestion": "For high-risk AI applications, reference your AI impact assessment: 'This AI system has undergone risk assessment per EU AI Act requirements.'"
+    }
+  ]
+}

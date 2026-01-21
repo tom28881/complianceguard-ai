@@ -1,0 +1,205 @@
+{
+  "category": "privacy_policy",
+  "version": "1.0.0",
+  "description": "Rules for detecting GDPR privacy policy compliance issues (Articles 13, 14)",
+  "rules": [
+    {
+      "id": "pp_001",
+      "name": "No Data Retention Period Specified",
+      "description": "Privacy policy must specify data retention periods (GDPR Art. 13(2)(a))",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "privacy policy",
+        "data protection",
+        "personal data",
+        "we collect",
+        "your information"
+      ],
+      "required_phrases": [
+        "retain your data for",
+        "retention period",
+        "data will be kept for",
+        "store your data for",
+        "stored for",
+        "kept for",
+        "retained for",
+        "storage period",
+        "data retention",
+        "delete your data after",
+        "erased after"
+      ],
+      "suggestion": "Add data retention period: 'We retain your personal data for [X years/months] after [event]. After this period, your data will be securely deleted.'"
+    },
+    {
+      "id": "pp_002",
+      "name": "No Third Party Disclosure Information",
+      "description": "Privacy policy must disclose third party data sharing (GDPR Art. 13(1)(e))",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "privacy policy",
+        "personal data",
+        "your information",
+        "we collect"
+      ],
+      "required_phrases": [
+        "share your data with third parties",
+        "third party",
+        "third-party",
+        "disclose your information",
+        "share data with partners",
+        "recipients of your personal data",
+        "data may be transferred to processors",
+        "service providers",
+        "share with vendors",
+        "disclose to"
+      ],
+      "suggestion": "Disclose third party sharing: 'We share your personal data with the following third parties: [list recipients]. Each recipient processes your data for [specific purposes].'"
+    },
+    {
+      "id": "pp_003",
+      "name": "No International Transfer Information",
+      "description": "Privacy policy must disclose international data transfers (GDPR Art. 13(1)(f))",
+      "severity": "critical",
+      "type": "absence",
+      "context_patterns": [
+        "privacy policy",
+        "personal data",
+        "data protection",
+        "your information"
+      ],
+      "required_phrases": [
+        "transferred outside the EEA",
+        "transferred outside the European",
+        "international data transfer",
+        "cross-border data transfer",
+        "transfer data to countries outside",
+        "transferred to third countries",
+        "data transferred internationally",
+        "Standard Contractual Clauses",
+        "adequacy decision",
+        "transfer outside the EU"
+      ],
+      "suggestion": "Disclose international transfers: 'Your data may be transferred outside the EEA to [countries]. We ensure adequate protection through [Standard Contractual Clauses/adequacy decisions/other safeguards].'"
+    },
+    {
+      "id": "pp_004",
+      "name": "Missing Data Subject Rights Information",
+      "description": "Privacy policy must inform users of their GDPR rights (Art. 13(2)(b-f))",
+      "severity": "critical",
+      "type": "absence",
+      "context_patterns": [
+        "privacy policy",
+        "personal data",
+        "data protection",
+        "your information"
+      ],
+      "required_phrases": [
+        "right to access",
+        "right to rectification",
+        "right to erasure",
+        "right to be forgotten",
+        "right to data portability",
+        "right to object",
+        "request deletion",
+        "request access to your data",
+        "correct your data",
+        "your rights"
+      ],
+      "suggestion": "Add data subject rights section: 'You have the right to: (1) access your data, (2) rectify inaccurate data, (3) request erasure, (4) data portability, (5) object to processing. Contact us at [email] to exercise these rights.'"
+    },
+    {
+      "id": "pp_005",
+      "name": "No Supervisory Authority Contact Information",
+      "description": "Privacy policy must inform users of right to complain to supervisory authority (GDPR Art. 13(2)(d))",
+      "severity": "medium",
+      "type": "absence",
+      "context_patterns": [
+        "privacy policy",
+        "data protection",
+        "your rights"
+      ],
+      "required_phrases": [
+        "supervisory authority",
+        "data protection authority",
+        "lodge a complaint",
+        "Information Commissioner",
+        "ICO",
+        "CNIL",
+        "DPA",
+        "data protection regulator",
+        "complaint to"
+      ],
+      "suggestion": "Add supervisory authority info: 'You have the right to lodge a complaint with a supervisory authority. In [country], contact [authority name] at [contact details].'"
+    },
+    {
+      "id": "pp_006",
+      "name": "No Legal Basis Specified for Processing",
+      "description": "Privacy policy must specify legal basis for processing (GDPR Art. 13(1)(c))",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "privacy policy",
+        "we process",
+        "personal data",
+        "your information"
+      ],
+      "required_phrases": [
+        "legal basis",
+        "based on your consent",
+        "legitimate interests",
+        "contractual necessity",
+        "contract performance",
+        "legal obligation",
+        "Article 6",
+        "Art. 6",
+        "lawful basis",
+        "legal ground"
+      ],
+      "suggestion": "Specify legal basis: 'We process your data based on: (a) your consent (Art. 6(1)(a)), (b) contract performance (Art. 6(1)(b)), (c) legal obligations (Art. 6(1)(c)), or (d) legitimate interests (Art. 6(1)(f)).'"
+    },
+    {
+      "id": "pp_007",
+      "name": "No DPO Contact Information",
+      "description": "Privacy policy should include DPO contact details (GDPR Art. 13(1)(b))",
+      "severity": "medium",
+      "type": "absence",
+      "context_patterns": [
+        "privacy policy",
+        "data protection",
+        "contact"
+      ],
+      "required_phrases": [
+        "Data Protection Officer",
+        "DPO",
+        "privacy officer",
+        "data protection representative",
+        "dpo@",
+        "privacy@"
+      ],
+      "suggestion": "Add DPO contact: 'Our Data Protection Officer can be contacted at [email] or [address]. For any privacy-related inquiries, please reach out to our DPO.'"
+    },
+    {
+      "id": "pp_008",
+      "name": "Unlimited Data Retention Claims",
+      "description": "Privacy policy should not claim unlimited or indefinite data retention (violates storage limitation principle)",
+      "severity": "high",
+      "type": "presence",
+      "patterns": [
+        "stored forever",
+        "kept forever",
+        "retained forever",
+        "in perpetuity",
+        "no limit on retention",
+        "unlimited storage period",
+        "unlimited retention",
+        "indefinite period",
+        "indefinite retention",
+        "retained indefinitely",
+        "indefinitely"
+      ],
+      "suggestion": "Define specific retention periods: 'We retain your data for [X years] after [specific event]. Data is then securely deleted unless legally required to retain longer.'"
+    }
+  ]
+}

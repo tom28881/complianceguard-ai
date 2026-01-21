@@ -1,4 +1,4 @@
-# FairHire AI - Production Dockerfile
+# ComplianceGuard AI - Production Dockerfile
 # Multi-stage build for minimal image size and security
 
 # Stage 1: Build dependencies
@@ -15,17 +15,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
-# Copy and install dependencies
+# Copy and install dependencies (production only)
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    grep -v "^#" requirements.txt | grep -v "pytest" | grep -v "ruff" | grep -v "mypy" | grep -v "httpx" | grep -v "playwright" > requirements-prod.txt && \
+    pip install --no-cache-dir -r requirements-prod.txt
 
 # Stage 2: Production image
 FROM python:3.12-slim AS production
 
 # Security: Run as non-root user
-RUN groupadd --gid 1000 fairhire && \
-    useradd --uid 1000 --gid fairhire --shell /bin/bash --create-home fairhire
+RUN groupadd --gid 1000 cguser && \
+    useradd --uid 1000 --gid cguser --shell /bin/bash --create-home cguser
 
 WORKDIR /app
 
@@ -34,17 +35,19 @@ COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 # Copy application code
-COPY --chown=fairhire:fairhire src/ ./src/
-COPY --chown=fairhire:fairhire data/ ./data/
+COPY --chown=cguser:cguser src/ ./src/
+COPY --chown=cguser:cguser data/ ./data/
 
 # Switch to non-root user
-USER fairhire
+USER cguser
 
 # Environment variables
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    FAIRHIRE_API_HOST=0.0.0.0 \
-    FAIRHIRE_API_PORT=8000
+    CG_API_HOST=0.0.0.0 \
+    CG_API_PORT=8000 \
+    CG_DATA_DIR=data \
+    CG_RULES_DIR=data/compliance_rules
 
 # Expose port
 EXPOSE 8000

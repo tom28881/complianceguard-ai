@@ -1,50 +1,47 @@
-"""Domain models for FairHire AI bias detection."""
+"""Domain models for ComplianceGuard AI compliance detection."""
 
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
 
-class BiasType(str, Enum):
-    """Types of bias that can be detected."""
+class Severity(str, Enum):
+    """Severity levels for compliance issues."""
 
-    GENDER = "gender"
-    AGE = "age"
-    ABILITY = "ability"
-
-
-class BiasSeverity(str, Enum):
-    """Severity levels for detected bias."""
-
-    LOW = "low"
-    MEDIUM = "medium"
+    CRITICAL = "critical"
     HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
 
 
-class BiasFlag(BaseModel):
-    """A single instance of detected bias in text."""
+class DocumentType(str, Enum):
+    """Types of documents that can be analyzed."""
 
-    bias_type: BiasType
-    severity: BiasSeverity
-    phrase: str
-    position: tuple[int, int]
-    explanation: str
-    suggestion: str | None = None
+    PRIVACY_POLICY = "privacy_policy"
+    TERMS_OF_SERVICE = "terms_of_service"
+    COOKIE_NOTICE = "cookie_notice"
+    EMAIL = "email"
+    CONTRACT = "contract"
+    OTHER = "other"
 
 
-class DetectorResult(BaseModel):
-    """Result from a single bias detector."""
+class ComplianceIssue(BaseModel):
+    """Represents a single compliance issue found in text."""
 
-    detector_type: str
-    flags: list[BiasFlag]
-    confidence: float = Field(ge=0.0, le=1.0)
+    category: str
+    severity: Severity
+    issue: str
+    text_match: str | None = None
+    line_number: int | None = None
+    suggestion: str
 
 
 class AnalysisResult(BaseModel):
-    """Complete analysis result from all detectors."""
+    """Complete analysis result from compliance scanning."""
 
-    text_hash: str
-    overall_score: int = Field(ge=0, le=100)
-    detector_results: list[DetectorResult]
-    summary: str
-    timestamp: str
+    score: int = Field(ge=0, le=100)
+    grade: Literal["A", "B", "C", "D", "F"]
+    issues: list[ComplianceIssue]
+    summary: dict[str, int]
+    document_type: DocumentType | None = None

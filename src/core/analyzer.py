@@ -1,156 +1,99 @@
-"""BiasAnalyzer orchestrator for FairHire AI.
+"""ComplianceAnalyzer orchestrator for ComplianceGuard AI.
 
-Aggregates results from multiple bias detectors and produces
-a unified AnalysisResult with overall score and summary.
+Orchestrates all compliance detectors and aggregates results.
+Based on ARCHITECTURE.md section 3.1 Data Flow.
 """
 
-import hashlib
-import logging
 from collections.abc import Sequence
-from datetime import UTC, datetime
 
-from src.core.detectors.base import BiasDetector
-from src.core.models import AnalysisResult, BiasFlag, DetectorResult
-from src.core.scorer import calculate_score
+from src.core.detectors.ai_disclosure import AIDisclosureDetector
+from src.core.detectors.cookie_compliance import CookieComplianceDetector
+from src.core.detectors.data_consent import DataConsentDetector
+from src.core.detectors.gdpr import GDPRComplianceDetector
+from src.core.detectors.privacy_policy import PrivacyPolicyDetector
+from src.core.models import AnalysisResult, ComplianceIssue, DocumentType
+from src.core.protocols import ComplianceDetector
+from src.core.scorer import ComplianceScorer
 
-logger = logging.getLogger(__name__)
 
+class ComplianceAnalyzer:
+    """Orchestrates compliance detection pipeline.
 
-class BiasAnalyzer:
-    """Orchestrates bias detection across multiple detectors.
+    Coordinates multiple detectors to analyze text for compliance issues,
+    aggregates results, and calculates overall compliance score.
 
-    Takes text input, runs it through all registered detectors,
-    aggregates results, calculates overall score, and generates summary.
+    Attributes:
+        detectors: Sequence of ComplianceDetector implementations to use.
     """
 
-    def __init__(self, detectors: Sequence[BiasDetector]) -> None:
-        """Initialize BiasAnalyzer with a list of detectors.
+    def __init__(self, detectors: Sequence[ComplianceDetector]) -> None:
+        """Initialize the ComplianceAnalyzer.
 
         Args:
-            detectors: Sequence of BiasDetector implementations.
-
-        Raises:
-            ValueError: If detectors list is empty.
+            detectors: Sequence of detector instances implementing ComplianceDetector.
         """
-        if not detectors:
-            raise ValueError("At least one detector must be provided")
-
         self._detectors = list(detectors)
-        logger.info(
-            "BiasAnalyzer initialized with %d detectors: %s",
-            len(self._detectors),
-            [d.detector_type for d in self._detectors],
-        )
+        self._scorer = ComplianceScorer()
 
     @property
-    def detectors(self) -> list[BiasDetector]:
+    def detectors(self) -> list[ComplianceDetector]:
         """Return list of registered detectors."""
         return self._detectors
 
-    def analyze(self, text: str) -> AnalysisResult:
-        """Analyze text for bias using all registered detectors.
+    def analyze(
+        self,
+        text: str,
+        document_type: DocumentType | None = None,
+    ) -> AnalysisResult:
+        """Analyze text for compliance issues.
+
+        Runs all registered detectors against the text, aggregates issues,
+        calculates score and grade, and returns complete analysis result.
 
         Args:
-            text: The job description or text to analyze.
+            text: Document text to analyze.
+            document_type: Optional type of document being analyzed.
 
         Returns:
-            AnalysisResult containing aggregated results from all detectors.
+            AnalysisResult with score, grade, issues, and summary.
         """
-        logger.debug("Starting analysis of text (%d chars)", len(text))
-
-        # Run all detectors
-        detector_results: list[DetectorResult] = []
-        all_flags: list[BiasFlag] = []
-
+        # Collect issues from all detectors
+        all_issues: list[ComplianceIssue] = []
         for detector in self._detectors:
-            try:
-                detector_result = detector.detect(text)
-                detector_results.append(detector_result)
-                all_flags.extend(detector_result.flags)
-                logger.debug(
-                    "Detector '%s' found %d flags",
-                    detector.detector_type,
-                    len(detector_result.flags),
-                )
-            except Exception as e:
-                logger.error(
-                    "Detector '%s' failed: %s",
-                    detector.detector_type,
-                    str(e),
-                )
-                # Add empty result for failed detector
-                detector_results.append(
-                    DetectorResult(
-                        detector_type=detector.detector_type,
-                        flags=[],
-                        confidence=0.0,
-                    )
-                )
+            issues = detector.detect(text)
+            all_issues.extend(issues)
 
-        # Calculate overall score
-        overall_score = calculate_score(all_flags)
+        # Calculate score and grade
+        score = self._scorer.calculate(all_issues)
+        grade = self._scorer.grade(score)
 
         # Generate summary
-        summary = self._generate_summary(overall_score, all_flags)
+        summary = self._scorer.generate_summary(all_issues)
 
-        # Create final analysis result
-        analysis_result = AnalysisResult(
-            text_hash=self._hash_text(text),
-            overall_score=overall_score,
-            detector_results=detector_results,
+        return AnalysisResult(
+            score=score,
+            grade=grade,
+            issues=all_issues,
             summary=summary,
-            timestamp=datetime.now(UTC).isoformat(),
+            document_type=document_type,
         )
 
-        logger.info(
-            "Analysis complete: score=%d, flags=%d",
-            overall_score,
-            len(all_flags),
-        )
 
-        return analysis_result
+def create_default_analyzer() -> ComplianceAnalyzer:
+    """Factory function to create analyzer with all default detectors.
 
-    def _hash_text(self, text: str) -> str:
-        """Generate SHA256 hash of input text.
+    Creates a ComplianceAnalyzer pre-configured with all 5 compliance
+    detectors: AI Disclosure, Data Consent, Privacy Policy,
+    Cookie Compliance, and GDPR.
 
-        Args:
-            text: Input text to hash.
-
-        Returns:
-            Hexadecimal hash string.
-        """
-        return hashlib.sha256(text.encode()).hexdigest()
-
-    def _generate_summary(self, score: int, flags: list[BiasFlag]) -> str:
-        """Generate human-readable summary of analysis results.
-
-        Args:
-            score: Overall bias score (0-100).
-            flags: List of all detected bias flags.
-
-        Returns:
-            Summary string describing the analysis results.
-        """
-        flag_count = len(flags)
-
-        if flag_count == 0:
-            return (
-                "Excellent! No bias detected in this text. "
-                "The language appears inclusive and neutral."
-            )
-
-        if score >= 90:
-            severity_word = "minor"
-        elif score >= 70:
-            severity_word = "moderate"
-        elif score >= 50:
-            severity_word = "significant"
-        else:
-            severity_word = "severe"
-
-        issue_word = "issue" if flag_count == 1 else "issues"
-
-        return (
-            f"Found {flag_count} potential bias {issue_word} with {severity_word} impact. "
-            f"Score: {score}/100. Review the flagged terms and consider the suggested alternatives."
-        )
+    Returns:
+        ComplianceAnalyzer instance with all default detectors.
+    """
+    detectors: list[ComplianceDetector] = [
+        AIDisclosureDetector(),
+        DataConsentDetector(),
+        PrivacyPolicyDetector(),
+        CookieComplianceDetector(),
+        GDPRComplianceDetector(),
+    ]
+    return ComplianceAnalyzer(detectors=detectors)

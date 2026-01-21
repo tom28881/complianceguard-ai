@@ -1,0 +1,195 @@
+{
+  "category": "data_consent",
+  "version": "1.0.0",
+  "description": "Rules for detecting GDPR data consent compliance issues",
+  "rules": [
+    {
+      "id": "dc_001",
+      "name": "Missing Explicit Consent Language",
+      "description": "Document mentions data collection but lacks explicit consent language per GDPR Art. 7",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "collect your personal data",
+        "collect your data",
+        "collect information",
+        "gather your data",
+        "process your data",
+        "process your personal",
+        "data collection",
+        "personal information"
+      ],
+      "required_phrases": [
+        "freely give",
+        "freely given",
+        "explicit consent",
+        "consent is specific",
+        "informed consent",
+        "unambiguous consent",
+        "affirmative consent",
+        "tick this box",
+        "actively consent"
+      ],
+      "suggestion": "Add explicit consent language: 'By ticking this box, you freely give your informed and specific consent to [purpose]. Your consent is unambiguous and can be withdrawn at any time.'"
+    },
+    {
+      "id": "dc_002",
+      "name": "Pre-ticked or Opt-out Only Consent",
+      "description": "GDPR prohibits pre-ticked boxes and opt-out only consent mechanisms",
+      "severity": "critical",
+      "type": "presence",
+      "patterns": [
+        "pre-selected",
+        "pre-ticked",
+        "checked by default",
+        "default consent",
+        "automatically receive",
+        "by using this website, you consent",
+        "by using this site, you consent",
+        "continued use implies",
+        "silence implies consent",
+        "inactivity implies",
+        "opt-out only",
+        "uncheck the box if",
+        "uncheck to opt out"
+      ],
+      "suggestion": "Replace with active opt-in: Require users to actively tick an unchecked box to consent. Consent cannot be implied from silence, pre-ticked boxes, or inactivity."
+    },
+    {
+      "id": "dc_003",
+      "name": "No Withdrawal Rights Information",
+      "description": "Consent must include information about withdrawal rights per GDPR Art. 7(3)",
+      "severity": "critical",
+      "type": "absence",
+      "context_patterns": [
+        "you consent",
+        "give consent",
+        "provide consent",
+        "by consenting",
+        "consent to",
+        "agree to receive",
+        "newsletter"
+      ],
+      "required_phrases": [
+        "withdraw consent",
+        "withdraw your consent",
+        "revoke consent",
+        "withdrawal of consent",
+        "unsubscribe",
+        "opt out at any time",
+        "remove your consent",
+        "as easy as giving"
+      ],
+      "suggestion": "Add withdrawal information: 'You can withdraw your consent at any time by [method]. Withdrawal is as easy as giving consent and does not affect the lawfulness of processing before withdrawal.'"
+    },
+    {
+      "id": "dc_004",
+      "name": "Bundled Consent Without Granularity",
+      "description": "GDPR requires separate consent for each distinct purpose",
+      "severity": "high",
+      "type": "presence",
+      "patterns": [
+        "consent to all",
+        "agree to all",
+        "accept all",
+        "all or nothing",
+        "blanket consent",
+        "single consent for all",
+        "one consent covers"
+      ],
+      "suggestion": "Provide granular consent options: Separate consent checkboxes for each purpose (e.g., marketing, analytics, third-party sharing). Users must be able to consent to some purposes while declining others."
+    },
+    {
+      "id": "dc_005",
+      "name": "No Processing Purposes Disclosed",
+      "description": "Data processing purposes must be specifically disclosed",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "collect",
+        "personal data",
+        "your data",
+        "your information",
+        "we gather",
+        "we store"
+      ],
+      "required_phrases": [
+        "for the purpose of",
+        "processing purpose",
+        "the purpose is",
+        "used for",
+        "in order to",
+        "to provide",
+        "to fulfill",
+        "to process your order",
+        "to contact you"
+      ],
+      "suggestion": "Disclose specific purposes: 'We collect your data for the following specific purposes: [list each purpose]. Each purpose has a clear legal basis.'"
+    },
+    {
+      "id": "dc_006",
+      "name": "No Legitimate Interest Documentation",
+      "description": "Legitimate interest claims must be documented with balancing test",
+      "severity": "medium",
+      "type": "absence",
+      "context_patterns": [
+        "legitimate interest",
+        "legitimate business interest",
+        "business interest",
+        "our interest"
+      ],
+      "required_phrases": [
+        "legitimate interest assessment",
+        "balancing test",
+        "balanced against your rights",
+        "LIA",
+        "assessment has been conducted",
+        "interests do not override"
+      ],
+      "suggestion": "Document legitimate interest: 'Our legitimate interest is [interest]. We have conducted a balancing test to ensure our interests do not override your fundamental rights. The assessment is available upon request.'"
+    },
+    {
+      "id": "dc_007",
+      "name": "Vague or Unlimited Processing Purposes",
+      "description": "Processing purposes cannot be vague or unlimited",
+      "severity": "high",
+      "type": "presence",
+      "patterns": [
+        "any purpose",
+        "various purposes",
+        "as required",
+        "as we see fit",
+        "any way we choose",
+        "various third parties",
+        "unspecified purposes",
+        "other purposes",
+        "future purposes"
+      ],
+      "suggestion": "Be specific about purposes: Replace vague language with explicit, enumerated purposes. GDPR requires data to be collected for 'specified, explicit and legitimate purposes'."
+    },
+    {
+      "id": "dc_008",
+      "name": "No Data Controller Identification",
+      "description": "Data controller identity must be disclosed in privacy documents",
+      "severity": "medium",
+      "type": "absence",
+      "context_patterns": [
+        "privacy policy",
+        "privacy notice",
+        "data protection",
+        "personal data"
+      ],
+      "required_phrases": [
+        "data controller",
+        "controller is",
+        "controller of your data",
+        "responsible for your data",
+        "data protection officer",
+        "DPO",
+        "controller:",
+        "operated by"
+      ],
+      "suggestion": "Identify the controller: 'The data controller is [Company Name], located at [address]. You can contact our Data Protection Officer at [contact details].'"
+    }
+  ]
+}

@@ -1,9 +1,9 @@
-# Render Blueprint - FairHire AI Deployment Configuration
+# Render Blueprint - ComplianceGuard AI Deployment Configuration
 # https://render.com/docs/blueprint-spec
 
 services:
   - type: web
-    name: fairhire-api
+    name: complianceguard-api
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
@@ -16,16 +16,20 @@ services:
 
     # Environment variables
     envVars:
-      - key: FAIRHIRE_API_HOST
+      - key: CG_API_HOST
         value: "0.0.0.0"
-      - key: FAIRHIRE_API_PORT
+      - key: CG_API_PORT
         value: "8000"
-      - key: FAIRHIRE_MAX_TEXT_LENGTH
-        value: "50000"
-      - key: FAIRHIRE_DATA_DIR
+      - key: CG_MAX_TEXT_LENGTH
+        value: "100000"
+      - key: CG_MAX_FILE_SIZE_MB
+        value: "10"
+      - key: CG_DATA_DIR
         value: "data"
-      - key: FAIRHIRE_WORDLISTS_DIR
-        value: "data/wordlists"
+      - key: CG_RULES_DIR
+        value: "data/compliance_rules"
+      - key: CG_DEBUG
+        value: "false"
       - key: PYTHON_ENV
         value: "production"
 

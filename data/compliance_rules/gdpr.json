@@ -1,0 +1,202 @@
+{
+  "category": "gdpr",
+  "version": "1.0.0",
+  "description": "GDPR General Compliance Rules (Articles 5, 6, 12, 28, 30, 33, 35)",
+  "rules": [
+    {
+      "id": "gdpr_001",
+      "name": "No Lawful Basis Documented",
+      "description": "Processing personal data requires documentation of lawful basis under Article 6 GDPR",
+      "severity": "critical",
+      "type": "absence",
+      "context_patterns": [
+        "personal data",
+        "process",
+        "collect",
+        "data processing",
+        "information"
+      ],
+      "required_phrases": [
+        "lawful basis",
+        "legal basis",
+        "consent",
+        "legitimate interest",
+        "contract necessity",
+        "Article 6",
+        "legal ground"
+      ],
+      "suggestion": "Document the lawful basis for processing under GDPR Article 6: consent, contract, legal obligation, vital interests, public task, or legitimate interests."
+    },
+    {
+      "id": "gdpr_002",
+      "name": "No Data Processing Agreement",
+      "description": "Third-party data processors must have Data Processing Agreements (Article 28)",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "third-party",
+        "vendor",
+        "service provider",
+        "processor",
+        "Google Analytics",
+        "AWS",
+        "cloud service",
+        "external"
+      ],
+      "required_phrases": [
+        "data processing agreement",
+        "DPA",
+        "processor agreement",
+        "Article 28",
+        "data processor contract",
+        "processing agreement"
+      ],
+      "suggestion": "Ensure all third-party data processors have signed Data Processing Agreements (DPAs) as required by GDPR Article 28."
+    },
+    {
+      "id": "gdpr_003",
+      "name": "No Records of Processing Activities",
+      "description": "Organizations must maintain Records of Processing Activities (Article 30)",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "process",
+        "personal data",
+        "data processing",
+        "collect",
+        "purposes"
+      ],
+      "required_phrases": [
+        "records of processing",
+        "ROPA",
+        "Article 30",
+        "data inventory",
+        "processing register",
+        "register of processing"
+      ],
+      "suggestion": "Maintain Records of Processing Activities (ROPA) documenting processing purposes, data categories, recipients, and retention periods as required by Article 30."
+    },
+    {
+      "id": "gdpr_004",
+      "name": "Data Minimization Violation",
+      "description": "Data collection must be limited to what is necessary for specified purposes (Article 5(1)(c))",
+      "severity": "high",
+      "type": "presence",
+      "patterns": [
+        "collect all user data",
+        "collect all available data",
+        "all available user data",
+        "all user data",
+        "as much information as possible",
+        "as much data as possible",
+        "any purpose we deem",
+        "any purpose we see fit",
+        "unlimited data retention",
+        "unlimited retention",
+        "stored indefinitely",
+        "store indefinitely",
+        "store everything indefinitely",
+        "stored forever",
+        "retain indefinitely",
+        "kept indefinitely"
+      ],
+      "suggestion": "Ensure data collection is limited to what is necessary, adequate, and relevant for the specified purpose. Avoid excessive or indefinite data retention."
+    },
+    {
+      "id": "gdpr_005",
+      "name": "No DSAR Process",
+      "description": "Organizations must have a process for handling Data Subject Access Requests (Articles 12, 15-22)",
+      "severity": "critical",
+      "type": "absence",
+      "context_patterns": [
+        "personal data",
+        "data subject",
+        "your data",
+        "your information",
+        "rights"
+      ],
+      "required_phrases": [
+        "data subject access request",
+        "DSAR",
+        "request access",
+        "exercise your rights",
+        "right to access",
+        "respond within 30 days",
+        "one month",
+        "access your data"
+      ],
+      "suggestion": "Document the process for handling Data Subject Access Requests (DSARs), including the 30-day response requirement under GDPR Articles 12 and 15-22."
+    },
+    {
+      "id": "gdpr_006",
+      "name": "No DPIA Process",
+      "description": "High-risk processing requires a Data Protection Impact Assessment (Article 35)",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "profiling",
+        "automated decision",
+        "large scale",
+        "sensitive data",
+        "biometric",
+        "systematic monitoring"
+      ],
+      "required_phrases": [
+        "data protection impact assessment",
+        "DPIA",
+        "impact assessment",
+        "Article 35",
+        "privacy impact assessment",
+        "risk assessment"
+      ],
+      "suggestion": "Conduct and document Data Protection Impact Assessments (DPIAs) for high-risk processing activities as required by GDPR Article 35."
+    },
+    {
+      "id": "gdpr_007",
+      "name": "No Breach Notification Process",
+      "description": "Organizations must have a data breach notification process (Articles 33/34)",
+      "severity": "high",
+      "type": "absence",
+      "context_patterns": [
+        "data security",
+        "security",
+        "protection",
+        "personal data",
+        "encrypted"
+      ],
+      "required_phrases": [
+        "72 hours",
+        "breach notification",
+        "supervisory authority",
+        "security incident",
+        "breach response",
+        "incident notification"
+      ],
+      "suggestion": "Document your data breach notification process, including the 72-hour notification requirement to supervisory authorities under GDPR Articles 33/34."
+    },
+    {
+      "id": "gdpr_008",
+      "name": "No Sub-processor Management",
+      "description": "Sub-processors must be documented and contractually bound (Article 28)",
+      "severity": "medium",
+      "type": "absence",
+      "context_patterns": [
+        "service provider",
+        "third party",
+        "third-party",
+        "share data",
+        "vendors",
+        "partners"
+      ],
+      "required_phrases": [
+        "sub-processor",
+        "subprocessor",
+        "list of sub-processors",
+        "processor notification",
+        "approved sub-processors",
+        "third-party processors"
+      ],
+      "suggestion": "Maintain and publish a list of sub-processors. Ensure all sub-processors are contractually bound to GDPR requirements and notify data controllers of changes."
+    }
+  ]
+}
